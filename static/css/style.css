@@ -1,0 +1,11 @@
+body { font-family: system-ui, sans-serif; background: #f8fafc; color: #1e293b; margin: 0; font-size: 16px; }
+nav { background: #0f766e; padding: 0.5rem 1rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+nav a, nav button { color: #fff; text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
+nav form { margin-left: auto; }
+main { padding: 1rem; max-width: 960px; margin: 0 auto; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border: 1px solid #e2e8f0; padding: 0.5rem; text-align: left; }
+.errorlist { color: #b91c1c; padding-left: 1.2rem; }
+.field { margin-bottom: 0.75rem; }
+.field input[type=text], .field input[type=password] { width: 100%; box-sizing: border-box; padding: 0.5rem; }
+button.primary { background: #0f766e; color: #fff; border: 0; padding: 0.6rem 1.2rem; font-size: 1rem; }

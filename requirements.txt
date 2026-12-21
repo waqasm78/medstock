@@ -1,0 +1,4 @@
+django>=5.0,<6.0
+python-dotenv
+pytest
+pytest-django
