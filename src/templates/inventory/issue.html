@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Issue Stock - MedStock{% endblock %}
+{% block content %}
+<h1>Issue Stock</h1>
+
+{% if messages %}
+  <ul class="messages">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if form.non_field_errors %}
+  <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  {% for field in form %}
+    <p>
+      {{ field.label_tag }} {{ field }}
+      {% for e in field.errors %}<span class="error">{{ e }}</span>{% endfor %}
+    </p>
+  {% endfor %}
+  <button type="submit">Issue Stock</button>
+</form>
+{% endblock %}

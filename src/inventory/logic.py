@@ -71,3 +71,53 @@ def validate_receipt(batch_number, expiry_date, quantity, today, existing_expiry
         errors.append("Expiry date does not match this batch")
 
     return errors
+
+
+# ---- Ticket 03: issue stock (FEFO) ----
+QUANTITY_INVALID = "Quantity must be a whole number of 1 or more"
+NOT_ENOUGH_STOCK = "Not enough stock"
+# Not in PRD 3.8 (suggested wording).
+CONTROLLED_OWNER_ONLY = "Only the Owner can issue controlled products"
+
+
+def is_expired(expiry_date, today):
+    """Expired means expiry_date < today. A batch expiring today is still usable."""
+    return expiry_date < today
+
+
+def allocate_fefo(batches, quantity, today):
+    """First-Expiry-First-Out allocation.
+
+    batches: iterable of dicts with id, expiry_date, quantity (stock on hand), created_at.
+    Returns a list of (batch_id, qty_taken). Never changes its input.
+    Raises ValueError("Not enough stock") when non-expired stock is short.
+    """
+    usable = [
+        b for b in batches
+        if b["quantity"] > 0 and not is_expired(b["expiry_date"], today)
+    ]
+    usable.sort(key=lambda b: (b["expiry_date"], b["created_at"]))
+
+    remaining = quantity
+    allocation = []
+    for batch in usable:
+        if remaining <= 0:
+            break
+        take = min(batch["quantity"], remaining)
+        allocation.append((batch["id"], take))
+        remaining -= take
+
+    if remaining > 0:
+        raise ValueError(NOT_ENOUGH_STOCK)
+    return allocation
+
+
+def validate_issue(quantity, is_controlled, is_owner):
+    """Return a list of error messages (empty list = valid)."""
+    errors = []
+    qty = to_whole_number(quantity)
+    if qty is None or qty < 1:
+        errors.append(QUANTITY_INVALID)
+    if is_controlled and not is_owner:
+        errors.append(CONTROLLED_OWNER_ONLY)
+    return errors

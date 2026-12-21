@@ -1,9 +1,11 @@
 """Pure logic tests: no database, no Django."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
-from inventory.logic import to_whole_number, validate_product, validate_receipt
+from inventory.logic import (
+    allocate_fefo, is_expired, to_whole_number, validate_issue, validate_product, validate_receipt,
+)
 
 NAME = "Name is required"
 REORDER = "Reorder level must be a whole number of 0 or more"
@@ -110,3 +112,76 @@ def test_to_whole_number():
     assert to_whole_number("2.5") is None
     assert to_whole_number(True) is None
     assert to_whole_number(None) is None
+
+
+# ---- Ticket 03: FEFO and issue validation ----
+def batch(id, days, qty, created=0):
+    return {
+        "id": id,
+        "expiry_date": TODAY + timedelta(days=days),
+        "quantity": qty,
+        "created_at": datetime(2026, 1, 1, 9, 0) + timedelta(minutes=created),
+    }
+
+
+def test_is_expired_today_and_yesterday():
+    assert is_expired(TODAY, TODAY) is False
+    assert is_expired(TODAY - timedelta(days=1), TODAY) is True
+    assert is_expired(TODAY + timedelta(days=1), TODAY) is False
+
+
+def test_fefo_prd_example():
+    mar, jan, feb = batch("mar", 90, 5), batch("jan", 30, 3), batch("feb", 60, 4)
+    assert allocate_fefo([mar, jan, feb], 6, TODAY) == [("jan", 3), ("feb", 3)]
+
+
+def test_fefo_same_expiry_earlier_created_first():
+    later, earlier = batch("later", 30, 5, created=10), batch("earlier", 30, 5, created=1)
+    assert allocate_fefo([later, earlier], 4, TODAY) == [("earlier", 4)]
+
+
+def test_fefo_skips_expired_but_uses_expiry_today():
+    expired, today_batch, ok = batch("old", -1, 50), batch("today", 0, 2), batch("ok", 30, 5)
+    assert allocate_fefo([expired, ok, today_batch], 4, TODAY) == [("today", 2), ("ok", 2)]
+
+
+def test_fefo_skips_zero_stock():
+    assert allocate_fefo([batch("empty", 10, 0), batch("a", 20, 3)], 2, TODAY) == [("a", 2)]
+
+
+def test_fefo_insufficient_raises_exact_text():
+    with pytest.raises(ValueError) as exc:
+        allocate_fefo([batch("a", 30, 3), batch("old", -5, 100)], 4, TODAY)
+    assert str(exc.value) == "Not enough stock"
+
+
+def test_fefo_exact_fit_and_one_unit_boundaries():
+    batches = [batch("a", 10, 3), batch("b", 20, 4)]
+    assert allocate_fefo(batches, 7, TODAY) == [("a", 3), ("b", 4)]
+    assert allocate_fefo(batches, 6, TODAY) == [("a", 3), ("b", 3)]
+    with pytest.raises(ValueError):
+        allocate_fefo(batches, 8, TODAY)
+
+
+def test_fefo_does_not_modify_input():
+    batches = [batch("b", 20, 4), batch("a", 10, 3)]
+    snapshot = [dict(b) for b in batches]
+    allocate_fefo(batches, 5, TODAY)
+    assert batches == snapshot
+
+
+@pytest.mark.parametrize("bad", [0, -1, "-1", "2.5", 2.5, "abc", "", None])
+def test_validate_issue_bad_quantity(bad):
+    assert validate_issue(bad, False, False) == ["Quantity must be a whole number of 1 or more"]
+
+
+def test_validate_issue_good_quantity():
+    assert validate_issue("3", False, False) == []
+
+
+def test_validate_issue_controlled_rules():
+    msg = "Only the Owner can issue controlled products"
+    assert validate_issue(1, True, False) == [msg]
+    assert validate_issue(1, True, True) == []
+    assert validate_issue(1, False, False) == []
+    assert validate_issue(0, True, False) == ["Quantity must be a whole number of 1 or more", msg]

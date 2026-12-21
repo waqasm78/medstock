@@ -10,4 +10,5 @@ urlpatterns = [
     path("suppliers/", views.supplier_list, name="supplier_list"),
     path("suppliers/add/", views.supplier_add, name="supplier_add"),
     path("receive/", views.receive, name="receive"),
+    path("issue/", views.issue, name="issue"),
 ]

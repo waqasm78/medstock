@@ -4,9 +4,9 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .forms import ProductForm, ReceiveForm, SupplierForm
+from .forms import IssueForm, ProductForm, ReceiveForm, SupplierForm
 from .models import Product, Supplier
-from .services import ReceiptError, receive_stock
+from .services import IssueError, ReceiptError, issue_stock, receive_stock
 
 
 @login_required
@@ -88,3 +88,28 @@ def receive(request):
     else:
         form = ReceiveForm()
     return render(request, "inventory/receive.html", {"form": form})
+
+
+@login_required
+def issue(request):
+    if request.method == "POST":
+        form = IssueForm(request.POST)
+        if form.is_valid():
+            d = form.cleaned_data
+            try:
+                issue_stock(
+                    user=request.user,
+                    product=d["product"],
+                    quantity=d["quantity"],
+                    reference=d["reference"],
+                    today=timezone.localdate(),  # local date (Asia/Karachi), not UTC
+                )
+            except IssueError as exc:
+                for message in exc.messages:
+                    form.add_error(None, message)  # shown exactly as returned
+            else:
+                messages.success(request, "Stock issued.")
+                return redirect("issue")
+    else:
+        form = IssueForm()
+    return render(request, "inventory/issue.html", {"form": form})

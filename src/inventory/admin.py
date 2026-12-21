@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.db.models import Sum
+from django.db.models.functions import Coalesce
 
 from .models import Batch, Product, StockMovement, Supplier
 
@@ -22,10 +24,19 @@ class SupplierAdmin(admin.ModelAdmin):
 
 @admin.register(Batch)
 class BatchAdmin(admin.ModelAdmin):
-    list_display = ("product", "batch_number", "expiry_date", "supplier")
+    list_display = ("product", "batch_number", "expiry_date", "remaining", "supplier")
     search_fields = ("batch_number", "product__name")
     # Batch identity and expiry are fixed once created. Batches come from Receive only.
     readonly_fields = ("product", "batch_number", "expiry_date", "created_at")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            stock=Coalesce(Sum("movements__quantity"), 0)
+        )
+
+    @admin.display(description="Remaining", ordering="stock")
+    def remaining(self, obj):
+        return obj.stock
 
     def has_add_permission(self, request):
         return False

@@ -80,3 +80,16 @@ class ReceiveForm(forms.Form):
         # Inactive products are never offered.
         self.fields["product"].queryset = Product.objects.filter(is_active=True).order_by("name")
         self.fields["supplier"].queryset = Supplier.objects.order_by("name")
+
+
+class IssueForm(forms.Form):
+    # quantity is deliberately NOT "required": blank must reach validate_issue()
+    # so the exact PRD message is shown.
+    product = forms.ModelChoiceField(queryset=Product.objects.none())
+    quantity = forms.CharField(required=False)
+    reference = forms.CharField(max_length=100, required=False, label="Reference (bill number)")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Inactive products are never offered.
+        self.fields["product"].queryset = Product.objects.filter(is_active=True).order_by("name")
