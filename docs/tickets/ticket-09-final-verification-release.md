@@ -32,17 +32,17 @@ tests/test_acceptance_gaps.py     (only tests that are still missing)
    - Weekly CSV exports and dated database copies stored on a separate drive or cloud folder; one restore test done (Ticket 06).
    - Owner has asked the regulator what controlled-drug records are required (PRD open question 1).
 6. `docs/GO_LIVE_CHECKLIST.md`: opening stock imported and checked against a physical shelf count; run MedStock **alongside** the paper/Excel records for two weeks, comparing counts at least twice a week; Owner signs off with name and date.
-7. `README.md`: what MedStock is (stock tracking only, never medical advice); requirements; first-time setup commands; how to create the `.env.local`; how to create the Owner group user and Staff users; daily start command; how to run tests; where backups go; roles table; link to the docs folder; warning that the repository must stay private.
+7. `README.md`: what MedStock is (stock tracking only, never medical advice); the `src/` project layout and the rule to run all commands from the project root; requirements; first-time setup commands; how to create the `.env.local`; how to create the Owner group user and Staff users; daily start command; how to run tests; where backups go; roles table; link to the docs folder; warning that the repository must stay private.
 8. Push and verify on github.com.
 
 ## Commands
 ```
 git switch -c ticket-09-release
 pytest -v
-python manage.py check
-python manage.py makemigrations --check
-findstr "django" inventory\logic.py
-findstr "django" inventory\csv_logic.py
+python src\manage.py check
+python src\manage.py makemigrations --check
+findstr "django" src\inventory\logic.py
+findstr "django" src\inventory\csv_logic.py
 git status
 git ls-files | findstr /i "\.env db.sqlite3 .venv"
 git add README.md docs tests
@@ -67,7 +67,7 @@ git push -u origin main
 - [ ] All seven messages from PRD 3.8 appear exactly as written: `Name is required`, `Batch number is required`, `Expiry date must be in the future`, `Quantity must be a whole number of 1 or more`, `Expiry date does not match this batch`, `Not enough stock`, `Reason is required`.
 - [ ] Dashboard counts match the three alert pages.
 - [ ] Reconciliation test passes: stock = sum of movements for every batch, none below zero.
-- [ ] `python manage.py check` and `makemigrations --check` are clean.
+- [ ] `python src\manage.py check` and `makemigrations --check` are clean.
 - [ ] GitHub shows the repository as **Private** and contains no secrets or database files.
 - [ ] A new person can follow `README.md` from an empty folder to a running app.
 

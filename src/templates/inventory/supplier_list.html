@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Suppliers</h1>
+<p><a href="{% url 'supplier_add' %}">Add supplier</a></p>
+<table>
+  <thead><tr><th>Name</th><th>Phone</th><th>Notes</th></tr></thead>
+  <tbody>
+  {% for s in suppliers %}
+    <tr><td>{{ s.name }}</td><td>{{ s.phone }}</td><td>{{ s.notes }}</td></tr>
+  {% empty %}
+    <tr><td colspan="3">No suppliers yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

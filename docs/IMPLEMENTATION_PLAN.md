@@ -12,7 +12,7 @@
 - Django + SQLite running on your own Windows computer. No internet is needed for normal use.
 - **Not required in Phase 1:** Claude Code, paid tools, any API, cloud hosting, PostgreSQL.
 - **Deferred (do not build):** synchronization between local SQLite and any online database. It may only start after these are written down and agreed: transaction IDs (UUIDs), conflict resolution, duplicate prevention, stock reconciliation.
-- Pure business rules (FEFO, expiry, low stock, validation) live in `inventory/logic.py` with **no Django imports**. Views and models call it; they never re-implement it.
+- Pure business rules (FEFO, expiry, low stock, validation) live in `src/inventory/logic.py` with **no Django imports**. Views and models call it; they never re-implement it.
 
 ### 0.2 How you work with free browser AI
 Free AI tools cannot see or edit your files. For every stage:
@@ -41,12 +41,32 @@ Always run `git status` before committing and check that no `.env*` file or `db.
 - Money is `Decimal` (PKR), never float.
 - `StockMovement` rows are never edited or deleted (app, admin, shell, or bulk queryset).
 - Stock on hand = sum of movements. Stock is never stored as an editable number.
-- Error messages match PRD section 3.8 **exactly** (see 0.5).
+- Error messages match PRD section 3.8 **exactly** (see 0.6).
 - MedStock tracks stock only. No dosage, substitution, or interaction advice anywhere.
 - Keep the GitHub repo **private**. Never paste real patient or customer data into an AI chat.
 - Confirm with your drug licence and regulator (for example DRAP or the provincial authority) what batch, expiry, and controlled-drug records are required. This plan is not legal advice. Keep your paper or Excel records running in parallel until MedStock is verified.
 
-### 0.5 Exact error messages (from PRD 3.8)
+### 0.5 Project layout (src/ folder)
+All application code lives in `src/`. Tests, docs, scripts, `pytest.ini`, `.env.local` and `db.sqlite3` stay in the project root. Run **every** command from the project root and call Django as `python src\manage.py ...`.
+
+```
+medstock/                      <- project root: run every command from here
+├── src/                       <- ALL application code
+│   ├── manage.py
+│   ├── config/                (settings.py, urls.py, wsgi.py, asgi.py)
+│   ├── inventory/             (logic.py, models.py, services.py, forms.py, views.py, urls.py, admin.py, migrations/)
+│   ├── templates/             (base.html, registration/, inventory/)
+│   └── static/                (css/style.css)
+├── tests/                     (pytest files; they import `inventory...` because pytest.ini sets pythonpath = src)
+├── docs/  ai/  data/  scripts/  screenshots/
+├── pytest.ini  requirements.txt  AI_RULES.md  .gitignore
+├── .env.local                 (secrets, never committed)
+└── db.sqlite3                 (local database, never committed)
+```
+
+Where an older step says `manage.py`, `inventory/`, `config/`, `templates/` or `static/`, it means the copy inside `src/`.
+
+### 0.6 Exact error messages (from PRD 3.8)
 | Situation | Message |
 |---|---|
 | Product name empty | `Name is required` |
@@ -57,7 +77,7 @@ Always run `git status` before committing and check that no `.env*` file or `db.
 | Issue more than available | `Not enough stock` |
 | Reason missing on write-off or adjustment | `Reason is required` |
 
-### 0.6 Stage overview
+### 0.7 Stage overview
 | Stage | Name | Est. time |
 |---|---|---|
 | 0 | Install and verify tools | 20–30 min |
@@ -130,8 +150,11 @@ medstock/
 │   ├── sample/
 │   └── exports/
 ├── screenshots/
+├── src/                    (created in Stage 3)
+├── tests/                  (created in Stage 3)
 ├── .gitignore
 ├── AI_RULES.md
+├── pytest.ini              (created in Stage 3)
 └── requirements.txt
 ```
 
@@ -141,7 +164,7 @@ medstock/
   - What MedStock is (medicine inventory for a business in Pakistan).
   - Stack: Python 3.12+, Django, SQLite, pytest and pytest-django, plain CSS, no JavaScript framework.
   - One ticket at a time; output complete files labelled with file paths.
-  - Business rules only in `inventory/logic.py`, no Django imports, tested with pytest.
+  - Business rules only in `src/inventory/logic.py`, no Django imports, tested with pytest.
   - Immutable ledger; fix mistakes with an ADJUSTMENT movement; stock on hand = sum of movements.
   - `Decimal` for money.
   - Login on every page; Staff may receive, issue, view; only Owner may adjust, write off, return to supplier, see purchase prices or valuation, export or import CSV, manage users.
@@ -235,38 +258,40 @@ Repo is private, PRD and eight tickets are committed and pushed.
 ## Stage 3 — Empty Django Project and App
 
 **1. Goal**
-Create the Django skeleton before any logic file, so the `inventory/` folder is created by Django and not by hand.
+Create the Django skeleton before any logic file, so the `src/inventory/` folder is created by Django and not by hand.
 
 **2. Folders/files created by Django**
 ```
-config/            (settings.py, urls.py, wsgi.py, asgi.py)
-inventory/         (models.py, views.py, admin.py, apps.py, migrations/)
-manage.py
+src/manage.py
+src/config/            (settings.py, urls.py, wsgi.py, asgi.py)
+src/inventory/         (models.py, views.py, admin.py, apps.py, migrations/)
 ```
-You will also create by hand: `.env.local`, `pytest.ini`, `tests/__init__.py`.
+You will also create by hand, in the project root: `.env.local`, `pytest.ini`, `tests/__init__.py`.
 
 **3. Content**
-- `.env.local` (never committed): `DJANGO_SECRET_KEY=<generated key>`, `DEBUG=True`, `ALLOWED_HOSTS=localhost,127.0.0.1`. No `DATABASE_URL` is needed in Phase 1.
-- `pytest.ini`: points pytest-django at `config.settings`, sets test file pattern `test_*.py`, and sets `testpaths = tests`.
+- `.env.local` (project root, never committed): `DJANGO_SECRET_KEY=<generated key>`, `DEBUG=True`, `ALLOWED_HOSTS=localhost,127.0.0.1`. No `DATABASE_URL` is needed in Phase 1.
+- `pytest.ini` (project root): points pytest-django at `config.settings`, sets `pythonpath = src` (so tests can `import inventory...`), sets test file pattern `test_*.py`, and sets `testpaths = tests`.
 - `tests/__init__.py`: empty.
 
 **4. Commands**
 ```
 git switch -c stage-03-django-skeleton
-django-admin startproject config .
-python manage.py startapp inventory
+mkdir src
+mkdir src\inventory
+django-admin startproject config src
+python src\manage.py startapp inventory src\inventory
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-python manage.py check
+python src\manage.py check
 git status
-git add config inventory manage.py pytest.ini tests
+git add src pytest.ini tests
 git commit -m "chore: empty Django project and inventory app"
 git switch main
 git merge stage-03-django-skeleton
 ```
-Create the folder `tests/` and the files above in VS Code. Do not run `startapp` if an `inventory/` folder already exists; delete the empty folder first.
+Create the folder `tests/` and the files above in VS Code. If you already have the old flat layout, move it instead of re-running `startproject`: `git mv manage.py config inventory templates static` into `src/` (script: `MOVE_TO_SRC.ps1`).
 
 **5. Check the result**
-`python manage.py check` prints `System check identified no issues`.
+`python src\manage.py check` prints `System check identified no issues`.
 
 **6. Before moving on**
 Django and the app exist, `.env.local` exists and is not listed by `git status`.
@@ -280,12 +305,12 @@ All stock rules exist as plain Python functions with passing tests, before any d
 
 **2. Files**
 ```
-inventory/logic.py
+src/inventory/logic.py
 tests/test_logic.py
 ```
 
 **3. Content**
-`inventory/logic.py` — standard library only (`datetime`, `decimal`). **No `django` imports.** Every function that needs "today" receives it as a parameter and never reads the clock itself. Functions, matching PRD sections 3.1–3.8:
+`src/inventory/logic.py` — standard library only (`datetime`, `decimal`). **No `django` imports.** Every function that needs "today" receives it as a parameter and never reads the clock itself. Functions, matching PRD sections 3.1–3.8:
 - `is_expired(expiry_date, today)` — true when expiry is before today (expiry today is still usable).
 - `is_near_expiry(expiry_date, today, window_days=90)` — not expired and within today to today + 90 days.
 - `available_quantity(batches, today)` — sum of quantity across non-expired batches.
@@ -305,16 +330,16 @@ tests/test_logic.py
 - Expiry today is usable; expiry yesterday is expired.
 - Near-expiry boundary: day 90 is near, day 91 is not.
 - Low stock when available equals reorder level, and when it is below.
-- Every message in section 0.5 appears exactly as written.
+- Every message in section 0.6 appears exactly as written.
 - Whole-number checks: zero, negative, blank, text, and decimals like 2.5 are rejected.
 
-AI prompt: paste `AI_RULES.md`, then ask for `inventory/logic.py` and `tests/test_logic.py` implementing the function list above, with complete files and no Django imports.
+AI prompt: paste `AI_RULES.md`, then ask for `src/inventory/logic.py` and `tests/test_logic.py` implementing the function list above, with complete files and no Django imports.
 
 **4. Commands**
 ```
 git switch -c stage-04-core-logic
 pytest -v
-git add inventory/logic.py tests/test_logic.py
+git add src/inventory/logic.py tests/test_logic.py
 git commit -m "feat: pure business logic with pytest suite"
 git switch main
 git merge stage-04-core-logic
@@ -323,7 +348,7 @@ git push
 
 **5. Check the result**
 - Every test shows `PASSED`.
-- Run `findstr "django" inventory\logic.py` — it must find nothing.
+- Run `findstr "django" src\inventory\logic.py` — it must find nothing.
 - Read the tests yourself against the PRD worked example. A test that only checks "no error" is too weak; ask the AI to strengthen it.
 
 **6. Before moving on**
@@ -338,21 +363,22 @@ A working SQLite database with the four PRD tables and a ledger that refuses edi
 
 **2. Files to edit/create**
 ```
-config/settings.py
-inventory/models.py
-inventory/admin.py
+src/config/settings.py
+src/inventory/models.py
+src/inventory/admin.py
 tests/test_models.py
 ```
 
 **3. Content**
-- `config/settings.py`:
-  - Load `.env.local` with `python-dotenv`; read `DJANGO_SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` from it.
-  - Database: SQLite file `db.sqlite3` only. No PostgreSQL settings in Phase 1.
+- `src/config/settings.py`:
+  - `BASE_DIR` is `src/`; define `PROJECT_ROOT = BASE_DIR.parent`.
+  - Load `PROJECT_ROOT / ".env.local"` with `python-dotenv`; read `DJANGO_SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` from it.
+  - Database: SQLite file `PROJECT_ROOT / "db.sqlite3"` only. No PostgreSQL settings in Phase 1.
   - Add `inventory` to `INSTALLED_APPS`.
   - `LOGIN_URL = 'login'`, `LOGIN_REDIRECT_URL = 'dashboard'`, `LOGOUT_REDIRECT_URL = 'login'`.
   - `TIME_ZONE = 'Asia/Karachi'`, `USE_TZ = True`. "Today" in views must come from the local date, not UTC.
-  - Templates directory and static files directory configured for `templates/` and `static/`.
-- `inventory/models.py` per PRD section 2:
+  - Templates directory and static files directory configured for `src/templates/` and `src/static/`.
+- `src/inventory/models.py` per PRD section 2:
   - `Product`, `Supplier`, `Batch` (unique together product + batch_number), `StockMovement`.
   - Money fields: `DecimalField(max_digits=10, decimal_places=2)`.
   - Foreign keys use `PROTECT` so history cannot be deleted by accident.
@@ -360,22 +386,22 @@ tests/test_models.py
   - `StockMovement.save()` raises an error when the row already exists; `delete()` always raises an error.
   - A custom queryset or manager for `StockMovement` also blocks bulk `update()` and `delete()`, so the shell cannot bypass the rule.
   - A helper to get a batch's stock on hand (sum of its movements) and a helper for a product's per-batch totals. These feed data into `logic.py`; they do not contain the rules.
-- `inventory/admin.py`: register all four models. `StockMovement` is fully read-only in admin (no add, change, or delete permission).
+- `src/inventory/admin.py`: register all four models. `StockMovement` is fully read-only in admin (no add, change, or delete permission).
 - `tests/test_models.py`: ledger tests only (edit raises, delete raises, bulk update raises, bulk delete raises, duplicate product + batch number rejected).
 
 **4. Commands**
 ```
 git switch -c stage-05-models
-python manage.py makemigrations
-python manage.py migrate
-python manage.py createsuperuser
+python src\manage.py makemigrations
+python src\manage.py migrate
+python src\manage.py createsuperuser
 pytest -v
-python manage.py runserver
+python src\manage.py runserver
 ```
 Stop the server with Ctrl+C. Then:
 ```
 git status
-git add config inventory tests
+git add src tests
 git commit -m "feat: models, immutable ledger, admin"
 git switch main
 git merge stage-05-models
@@ -401,23 +427,23 @@ A logged-in user can see a dashboard shell and add, edit, list and search produc
 
 **2. Files**
 ```
-config/urls.py
-inventory/urls.py
-inventory/views.py
-inventory/forms.py
-templates/base.html
-templates/registration/login.html
-templates/inventory/dashboard.html
-templates/inventory/product_list.html
-templates/inventory/product_form.html
-static/css/style.css
+src/config/urls.py
+src/inventory/urls.py
+src/inventory/views.py
+src/inventory/forms.py
+src/templates/base.html
+src/templates/registration/login.html
+src/templates/inventory/dashboard.html
+src/templates/inventory/product_list.html
+src/templates/inventory/product_form.html
+src/static/css/style.css
 tests/test_access.py
 ```
 
 **3. Content**
-- `config/urls.py`: includes Django built-in login and logout views and the app's URLs.
-- `inventory/views.py`: dashboard, product list (search by name or generic name), product add, product edit. Every view is login-protected. The product form calls `validate_product()` from `logic.py` and shows its messages exactly.
-- `templates/base.html`: navigation (Dashboard, Products, Suppliers, Receive, Issue, Alerts, History) and a logout button. Owner-only links appear only for Owners. Hiding links is convenience only; the real protection is in the views (Stage 10).
+- `src/config/urls.py`: includes Django built-in login and logout views and the app's URLs.
+- `src/inventory/views.py`: dashboard, product list (search by name or generic name), product add, product edit. Every view is login-protected. The product form calls `validate_product()` from `logic.py` and shows its messages exactly.
+- `src/templates/base.html`: navigation (Dashboard, Products, Suppliers, Receive, Issue, Alerts, History) and a logout button. Owner-only links appear only for Owners. Hiding links is convenience only; the real protection is in the views (Stage 10).
 - Dashboard at this stage may show total products only; the other three counts come in Stage 9.
 - Inactive products are hidden from Receive and Issue forms later but stay visible in the product list. There is no delete button for products.
 - `tests/test_access.py`: unauthenticated request to dashboard and product pages redirects to login.
@@ -426,7 +452,7 @@ tests/test_access.py
 ```
 git switch -c stage-06-login-products
 pytest -v
-python manage.py runserver
+python src\manage.py runserver
 git add .
 git commit -m "feat: login, dashboard, product catalogue"
 git switch main
@@ -443,7 +469,7 @@ Run `git status` before `git add .` and confirm nothing private is listed.
 - Search finds a product by brand name and by generic name.
 
 **6. Before moving on**
-All pages require login, product validation messages match section 0.5, tests pass.
+All pages require login, product validation messages match section 0.6, tests pass.
 
 ---
 
@@ -454,12 +480,12 @@ Stock can enter the system only through validated, atomic receipts.
 
 **2. Files**
 ```
-inventory/views.py        (add supplier and receive views)
-inventory/forms.py        (supplier form, receive form)
-inventory/urls.py
-templates/inventory/supplier_list.html
-templates/inventory/supplier_form.html
-templates/inventory/receive.html
+src/inventory/views.py        (add supplier and receive views)
+src/inventory/forms.py        (supplier form, receive form)
+src/inventory/urls.py
+src/templates/inventory/supplier_list.html
+src/templates/inventory/supplier_form.html
+src/templates/inventory/receive.html
 tests/test_receive.py
 ```
 
@@ -475,7 +501,7 @@ tests/test_receive.py
 ```
 git switch -c stage-07-receive
 pytest -v
-python manage.py runserver
+python src\manage.py runserver
 git add .
 git commit -m "feat: suppliers and receive stock"
 git switch main
@@ -500,10 +526,10 @@ Issue stock in First-Expiry-First-Out order, all or nothing.
 
 **2. Files**
 ```
-inventory/views.py        (issue view)
-inventory/forms.py        (issue form)
-inventory/urls.py
-templates/inventory/issue.html
+src/inventory/views.py        (issue view)
+src/inventory/forms.py        (issue form)
+src/inventory/urls.py
+src/templates/inventory/issue.html
 tests/test_issue.py
 ```
 
@@ -518,7 +544,7 @@ tests/test_issue.py
 ```
 git switch -c stage-08-issue-fefo
 pytest -v
-python manage.py runserver
+python src\manage.py runserver
 git add .
 git commit -m "feat: FEFO issue stock"
 git switch main
@@ -543,12 +569,12 @@ Low Stock, Near Expiry and Expired pages, plus matching dashboard counts.
 
 **2. Files**
 ```
-inventory/views.py
-inventory/urls.py
-templates/inventory/alerts_low_stock.html
-templates/inventory/alerts_near_expiry.html
-templates/inventory/alerts_expired.html
-templates/inventory/dashboard.html   (edit)
+src/inventory/views.py
+src/inventory/urls.py
+src/templates/inventory/alerts_low_stock.html
+src/templates/inventory/alerts_near_expiry.html
+src/templates/inventory/alerts_expired.html
+src/templates/inventory/dashboard.html   (edit)
 tests/test_alerts.py
 ```
 
@@ -565,7 +591,7 @@ tests/test_alerts.py
 ```
 git switch -c stage-09-alerts
 pytest -v
-python manage.py runserver
+python src\manage.py runserver
 git add .
 git commit -m "feat: alerts pages and dashboard counts"
 git switch main
@@ -588,15 +614,15 @@ Enforce Owner vs Staff in the server code, and add the Owner-only stock operatio
 
 **2. Files**
 ```
-inventory/permissions.py   (role check helper; may import Django)
-inventory/views.py
-inventory/forms.py
-inventory/urls.py
-templates/inventory/adjust.html
-templates/inventory/write_off.html
-templates/inventory/return_to_supplier.html
-templates/inventory/movement_history.html
-templates/403.html
+src/inventory/permissions.py   (role check helper; may import Django)
+src/inventory/views.py
+src/inventory/forms.py
+src/inventory/urls.py
+src/templates/inventory/adjust.html
+src/templates/inventory/write_off.html
+src/templates/inventory/return_to_supplier.html
+src/templates/inventory/movement_history.html
+src/templates/403.html
 tests/test_permissions.py
 tests/test_owner_actions.py
 ```
@@ -615,7 +641,7 @@ tests/test_owner_actions.py
 **4. Commands**
 ```
 git switch -c stage-10-roles-ledger
-python manage.py runserver
+python src\manage.py runserver
 pytest -v
 git add .
 git commit -m "feat: roles, adjustments, write-offs, returns, history"
@@ -642,11 +668,11 @@ Owner can back up data to CSV and load opening stock safely.
 
 **2. Files**
 ```
-inventory/csv_logic.py     (pure CSV row validation; no Django imports)
-inventory/views.py
-inventory/forms.py
-inventory/urls.py
-templates/inventory/csv_tools.html
+src/inventory/csv_logic.py     (pure CSV row validation; no Django imports)
+src/inventory/views.py
+src/inventory/forms.py
+src/inventory/urls.py
+src/templates/inventory/csv_tools.html
 data/sample/opening_stock_sample.csv
 tests/test_csv_logic.py
 tests/test_csv_views.py
@@ -667,7 +693,7 @@ tests/test_csv_views.py
 ```
 git switch -c stage-11-csv
 pytest -v
-python manage.py runserver
+python src\manage.py runserver
 git add .
 git commit -m "feat: CSV export and opening stock import"
 git switch main
@@ -692,9 +718,9 @@ Readable on a phone, clear status colours, large main buttons.
 
 **2. Files**
 ```
-static/css/style.css
-templates/base.html           (viewport meta tag)
-templates/inventory/*.html    (badge classes, table wrappers)
+src/static/css/style.css
+src/templates/base.html           (viewport meta tag)
+src/templates/inventory/*.html    (badge classes, table wrappers)
 screenshots/                   (your own before and after images)
 ```
 
@@ -708,7 +734,7 @@ screenshots/                   (your own before and after images)
 **4. Commands**
 ```
 git switch -c stage-12-ui
-python manage.py runserver
+python src\manage.py runserver
 pytest -v
 git add .
 git commit -m "style: phone-friendly layout and status badges"
@@ -719,7 +745,7 @@ git push
 
 **5. Check the result**
 - In your browser press F12 and use the device toolbar to test a narrow phone width. Tables scroll sideways and nothing is cut off.
-- Optionally open `http://YOUR-PC-IP:8000` from a phone on the same Wi-Fi by running `python manage.py runserver 0.0.0.0:8000` and adding your PC's IP to `ALLOWED_HOSTS`. Use this only on a trusted network, and turn it off afterwards.
+- Optionally open `http://YOUR-PC-IP:8000` from a phone on the same Wi-Fi by running `python src\manage.py runserver 0.0.0.0:8000` and adding your PC's IP to `ALLOWED_HOSTS`. Use this only on a trusted network, and turn it off afterwards.
 
 **6. Before moving on**
 All screens are usable at phone width and tests still pass.
@@ -780,7 +806,7 @@ tests/                         (add any missing tests)
 - Staff get 403 on adjust, write-off, return, CSV, valuation.
 - Staff cannot issue controlled products.
 - Staff never see purchase prices.
-- Every error message matches section 0.5 exactly.
+- Every error message matches section 0.6 exactly.
 - Dashboard counts equal the alert page counts.
 
 Also check a **reconciliation test**: for every batch, the stock shown in the app equals the sum of its movements, and no batch is below zero.
@@ -788,8 +814,8 @@ Also check a **reconciliation test**: for every batch, the stock shown in the ap
 **4. Commands**
 ```
 pytest -v
-python manage.py check
-python manage.py makemigrations --check
+python src\manage.py check
+python src\manage.py makemigrations --check
 git add docs tests
 git commit -m "test: acceptance checklist and gap tests"
 git push
@@ -833,7 +859,7 @@ Start the app for daily use:
 ```
 cd medstock
 .\.venv\Scripts\Activate.ps1
-python manage.py runserver
+python src\manage.py runserver
 ```
 Back up the database (server stopped):
 ```
@@ -888,9 +914,10 @@ Only when all items above are written and approved may Phase 2 tickets be create
 | `python` opens the Microsoft Store | Use `py`, or disable the app execution alias (Stage 0). |
 | PowerShell blocks activation | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then activate again. |
 | `(.venv)` missing in prompt | Run `.\.venv\Scripts\Activate.ps1` from the `medstock` folder. |
-| `startapp` says the folder exists | Delete the empty `inventory/` folder and run it again. |
-| `no such table` | Run `python manage.py migrate`. |
-| Tests cannot import `inventory` | Run `pytest` from the project root, and check `tests/__init__.py` and `pytest.ini`. |
+| `startapp` says the folder exists or does not exist | `src\inventory` must exist and be empty before `startapp inventory src\inventory`. |
+| `no such table` | Run `python src\manage.py migrate`. |
+| Tests cannot import `inventory` | Run `pytest` from the project root, and check `tests/__init__.py` and that `pytest.ini` contains `pythonpath = src`. |
+| `manage.py` not found | Use `python src\manage.py ...` from the project root. |
 | Wrong "today" near midnight | Use the local date (`Asia/Karachi`), not UTC. |
 | AI rewrites too many files | Re-paste `AI_RULES.md` and ask for only the named file. |
 

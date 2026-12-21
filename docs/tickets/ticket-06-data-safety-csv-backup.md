@@ -9,13 +9,13 @@ Let the Owner export data for weekly backups, load opening stock safely (all row
 
 ## Files to create or edit
 ```
-inventory/csv_logic.py         (create: pure, NO Django imports)
-inventory/services.py          (add export_rows helpers, import_opening_stock)
-inventory/forms.py             (upload form)
-inventory/views.py
-inventory/urls.py
-templates/inventory/csv_tools.html
-templates/base.html            (Owner-only "CSV / Backup" link)
+src/inventory/csv_logic.py         (create: pure, NO Django imports)
+src/inventory/services.py          (add export_rows helpers, import_opening_stock)
+src/inventory/forms.py             (upload form)
+src/inventory/views.py
+src/inventory/urls.py
+src/templates/inventory/csv_tools.html
+src/templates/base.html            (Owner-only "CSV / Backup" link)
 data/sample/opening_stock_sample.csv    (fake product names only)
 scripts/verify_backup.py       (create: standard library only)
 docs/BACKUP_PROCEDURE.md       (create)
@@ -57,10 +57,10 @@ Compare the printed counts with the numbers shown in the app and in the exported
 ```
 git switch -c ticket-06-data-safety
 pytest -v
-python manage.py runserver
-findstr "django" inventory\csv_logic.py
+python src\manage.py runserver
+findstr "django" src\inventory\csv_logic.py
 git status
-git add inventory templates scripts docs data/sample tests .gitignore
+git add src scripts docs data/sample tests .gitignore
 git commit -m "feat: CSV export, opening stock import, backup verification"
 git switch main
 git merge ticket-06-data-safety

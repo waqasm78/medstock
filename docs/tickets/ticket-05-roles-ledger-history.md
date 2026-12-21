@@ -9,20 +9,20 @@ Enforce Owner vs Staff **in server code** (HTTP 403), add the Owner-only stock c
 
 ## Files to create or edit
 ```
-inventory/logic.py          (add validate_reason, validate_adjustment, validate_removal, validate_non_negative_result)
-inventory/permissions.py    (extend: owner_required decorator)
-inventory/migrations/000X_create_owner_group.py   (data migration)
-inventory/services.py       (add adjust_stock, write_off_stock, return_to_supplier)
-inventory/forms.py
-inventory/views.py
-inventory/urls.py
-templates/base.html         (Owner-only links shown only to Owners)
-templates/403.html
-templates/inventory/adjust.html
-templates/inventory/write_off.html
-templates/inventory/return_to_supplier.html
-templates/inventory/movement_history.html
-templates/inventory/batch_detail.html   (purchase price only for Owner)
+src/inventory/logic.py          (add validate_reason, validate_adjustment, validate_removal, validate_non_negative_result)
+src/inventory/permissions.py    (extend: owner_required decorator)
+src/inventory/migrations/000X_create_owner_group.py   (data migration)
+src/inventory/services.py       (add adjust_stock, write_off_stock, return_to_supplier)
+src/inventory/forms.py
+src/inventory/views.py
+src/inventory/urls.py
+src/templates/base.html         (Owner-only links shown only to Owners)
+src/templates/403.html
+src/templates/inventory/adjust.html
+src/templates/inventory/write_off.html
+src/templates/inventory/return_to_supplier.html
+src/templates/inventory/movement_history.html
+src/templates/inventory/batch_detail.html   (purchase price only for Owner)
 tests/test_logic.py         (add)
 tests/test_permissions.py   (create)
 tests/test_owner_actions.py (create)
@@ -35,7 +35,7 @@ tests/test_owner_actions.py (create)
    - `validate_non_negative_result(current_stock, change)` → error `Stock cannot go below zero` (suggested wording, not in PRD 3.8) when `current_stock + change < 0`.
    - `validate_adjustment(change, reason, current_stock)`: change must be a non-zero whole number (suggested message `Adjustment must be a non-zero whole number`), reason required, result not negative.
    - `validate_removal(quantity, current_stock, reason=None, reason_required=False)` for write-off (reason required) and return (reason not required): quantity whole number 1+ using the exact quantity message; cannot exceed stock on hand.
-3. `permissions.py`: keep `is_owner(user)` (Owner group or superuser). Add `owner_required` decorator: anonymous → redirect to login; logged-in non-Owner → **HTTP 403** using `templates/403.html` (never a redirect).
+3. `permissions.py`: keep `is_owner(user)` (Owner group or superuser). Add `owner_required` decorator: anonymous → redirect to login; logged-in non-Owner → **HTTP 403** using `src/templates/403.html` (never a redirect).
 4. Data migration creates the `Owner` group. Create each Staff user in admin with **no** superuser flag and **no** Owner group.
 5. Services (each in `transaction.atomic()`, each creates exactly one movement with `created_by`):
    - `adjust_stock` → `ADJUSTMENT` (+ or −), reason required.
@@ -51,13 +51,13 @@ tests/test_owner_actions.py (create)
 ## Commands
 ```
 git switch -c ticket-05-roles
-python manage.py makemigrations --check
-python manage.py migrate
+python src\manage.py makemigrations --check
+python src\manage.py migrate
 pytest -v
-python manage.py runserver
-findstr "django" inventory\logic.py
+python src\manage.py runserver
+findstr "django" src\inventory\logic.py
 git status
-git add inventory templates tests
+git add src tests
 git commit -m "feat: roles, adjustments, write-offs, returns, history"
 git switch main
 git merge ticket-05-roles

@@ -7,26 +7,45 @@
 ## Purpose
 Create the empty Django project, make every page require login, and let a logged-in user add, edit, list and search products. Product validation lives in pure Python (`validate_product()`) and is tested before any web page uses it.
 
+## Project layout (applies to every ticket)
+All application code lives in `src/`. Tests, docs, scripts, `pytest.ini`, `.env.local` and `db.sqlite3` stay in the project root. **Run every command from the project root**, using `python src\manage.py ...`.
+
+```
+medstock/                      <- project root: run every command from here
+├── src/                       <- ALL application code
+│   ├── manage.py
+│   ├── config/                (settings.py, urls.py, wsgi.py, asgi.py)
+│   ├── inventory/             (logic.py, models.py, services.py, forms.py, views.py, urls.py, admin.py, migrations/)
+│   ├── templates/             (base.html, registration/, inventory/)
+│   └── static/                (css/style.css)
+├── tests/                     (pytest files; they import `inventory...` because pytest.ini sets pythonpath = src)
+├── docs/  ai/  data/  scripts/  screenshots/
+├── pytest.ini  requirements.txt  AI_RULES.md  .gitignore
+├── .env.local                 (secrets, never committed)
+└── db.sqlite3                 (local database, never committed)
+```
+
 ## Files to create or edit
 ```
-requirements.txt                     (edit if needed)
-pytest.ini                           (create)
-.env.local                           (create, NEVER committed)
-config/settings.py                   (edit)
-config/urls.py                       (edit)
-inventory/__init__.py                (created by Django)
-inventory/logic.py                   (create; NO Django imports)
-inventory/models.py                  (Product only)
-inventory/admin.py
-inventory/forms.py                   (create)
-inventory/views.py
-inventory/urls.py                    (create)
-templates/base.html
-templates/registration/login.html
-templates/inventory/dashboard.html
-templates/inventory/product_list.html
-templates/inventory/product_form.html
-static/css/style.css                 (minimal for now)
+requirements.txt                     (edit if needed; project root)
+pytest.ini                           (create; project root; sets pythonpath = src)
+.env.local                           (create in project root, NEVER committed)
+src/manage.py                        (created by Django)
+src/config/settings.py                   (edit)
+src/config/urls.py                       (edit)
+src/inventory/__init__.py                (created by Django)
+src/inventory/logic.py                   (create; NO Django imports)
+src/inventory/models.py                  (Product only)
+src/inventory/admin.py
+src/inventory/forms.py                   (create)
+src/inventory/views.py
+src/inventory/urls.py                    (create)
+src/templates/base.html
+src/templates/registration/login.html
+src/templates/inventory/dashboard.html
+src/templates/inventory/product_list.html
+src/templates/inventory/product_form.html
+src/static/css/style.css                 (minimal for now)
 tests/__init__.py                    (empty)
 tests/test_logic.py                  (create)
 tests/test_access.py                 (create)
@@ -35,11 +54,11 @@ tests/test_products.py               (create)
 
 ## Step-by-step
 1. Create a branch and install Phase 1 packages only (`django>=5.0,<6.0`, `python-dotenv`, `pytest`, `pytest-django`). Do not add PostgreSQL, gunicorn or whitenoise yet.
-2. Create the Django project and app (see commands). If an `inventory/` folder already exists, delete the empty folder first.
-3. Generate a secret key and put it in `.env.local` with `DEBUG=True` and `ALLOWED_HOSTS=localhost,127.0.0.1`.
-4. Create `pytest.ini` (`DJANGO_SETTINGS_MODULE = config.settings`, `python_files = test_*.py`, `testpaths = tests`) and an empty `tests/__init__.py`.
-5. Edit `config/settings.py`: load `.env.local` with python-dotenv; SQLite `db.sqlite3` only; add `inventory` to `INSTALLED_APPS`; `LOGIN_URL = 'login'`, `LOGIN_REDIRECT_URL = 'dashboard'`, `LOGOUT_REDIRECT_URL = 'login'`; `TIME_ZONE = 'Asia/Karachi'`, `USE_TZ = True`; `templates/` and `static/` directories configured.
-6. **Write the logic first.** In `inventory/logic.py` add `validate_product(name, reorder_level) -> list[str]`:
+2. Create the `src/` folder, then the Django project and app inside it (see commands). If `src/inventory/` already exists, delete the empty folder first.
+3. Generate a secret key and put it in `.env.local` **in the project root** (not inside `src/`) with `DEBUG=True` and `ALLOWED_HOSTS=localhost,127.0.0.1`.
+4. Create `pytest.ini` in the project root (`DJANGO_SETTINGS_MODULE = config.settings`, `pythonpath = src`, `python_files = test_*.py`, `testpaths = tests`) and an empty `tests/__init__.py`. `pythonpath = src` is what lets tests write `from inventory.logic import ...`.
+5. Edit `src/config/settings.py`: `BASE_DIR` is now `src/`, so also define `PROJECT_ROOT = BASE_DIR.parent`; load `PROJECT_ROOT / ".env.local"` with python-dotenv; SQLite file `PROJECT_ROOT / "db.sqlite3"` only (the database stays in the project root so backup steps are unchanged); add `inventory` to `INSTALLED_APPS`; `LOGIN_URL = 'login'`, `LOGIN_REDIRECT_URL = 'dashboard'`, `LOGOUT_REDIRECT_URL = 'login'`; `TIME_ZONE = 'Asia/Karachi'`, `USE_TZ = True`; `src/templates/` and `src/static/` directories configured.
+6. **Write the logic first.** In `src/inventory/logic.py` add `validate_product(name, reorder_level) -> list[str]`:
    - blank or spaces-only name → `Name is required`
    - reorder level must be a whole number 0 or more (reject -1, 2.5, text, blank); suggested message (not in PRD 3.8): `Reorder level must be a whole number of 0 or more`
 7. Write `tests/test_logic.py` and run `pytest -v` until green.
@@ -48,40 +67,44 @@ tests/test_products.py               (create)
 10. `base.html` has navigation (Dashboard, Products) and a logout **button** (POST form).
 11. Write `tests/test_access.py` and `tests/test_products.py`. Run all tests, check manually, commit.
 
-**AI prompt (paste `AI_RULES.md` first):** "Implement Ticket 01 from the attached ticket file. Provide complete files, labelled with paths, and do not change anything else. `inventory/logic.py` must have no Django imports."
+**AI prompt (paste `AI_RULES.md` first):** "Implement Ticket 01 from the attached ticket file. Provide complete files, labelled with paths, and do not change anything else. `src/inventory/logic.py` must have no Django imports."
 
 ## Commands
 ```
 git switch -c ticket-01-catalogue
 pip install -r requirements.txt
-django-admin startproject config .
-python manage.py startapp inventory
+mkdir src
+mkdir src\inventory
+django-admin startproject config src
+python src\manage.py startapp inventory src\inventory
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-python manage.py check
+python src\manage.py check
 pytest -v
-python manage.py makemigrations
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-findstr "django" inventory\logic.py
+python src\manage.py makemigrations
+python src\manage.py migrate
+python src\manage.py createsuperuser
+python src\manage.py runserver
+findstr "django" src\inventory\logic.py
 git status
-git add config inventory templates static tests manage.py pytest.ini requirements.txt
+git add src tests pytest.ini requirements.txt
 git commit -m "feat: Django setup, login, product catalogue, validate_product"
 git switch main
 git merge ticket-01-catalogue
 git push
 ```
-(`findstr` must print nothing. `git status` must not list `.env.local`, `.venv` or `db.sqlite3`.)
+(`findstr` must print nothing. `git status` must not list `.env.local`, `.venv` or `db.sqlite3`. If your project was created earlier with the old flat layout, run `MOVE_TO_SRC.ps1` instead of the `startproject` steps.)
 
 ## Acceptance criteria
-- [ ] `python manage.py check` reports no issues.
+- [ ] `python src\manage.py check` reports no issues.
+- [ ] `manage.py`, `config/`, `inventory/`, `templates/` and `static/` are inside `src/`; `.env.local` and `db.sqlite3` are in the project root.
+- [ ] `pytest -v` run from the project root finds and passes the tests.
 - [ ] Visiting `/`, `/products/` or any product URL while logged out redirects to the login page.
 - [ ] After login you land on the dashboard showing the total product count.
 - [ ] Adding a product with an empty name shows exactly `Name is required`; nothing is saved.
 - [ ] Reorder level `-1`, `2.5` and `abc` are rejected; `0` and `25` are accepted.
 - [ ] Search finds a product by brand name and by generic name.
 - [ ] Editing a product keeps its data; there is no way to delete a product in the app.
-- [ ] `inventory/logic.py` contains no Django import.
+- [ ] `src/inventory/logic.py` contains no Django import.
 
 ## Tests to write
 `tests/test_logic.py` (pure, no database):

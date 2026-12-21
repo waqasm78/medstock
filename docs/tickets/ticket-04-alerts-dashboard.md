@@ -9,15 +9,15 @@ Show Low Stock, Near Expiry and Expired pages and four dashboard counts. One sha
 
 ## Files to create or edit
 ```
-inventory/logic.py          (add is_near_expiry, available_quantity, is_low_stock)
-inventory/services.py       (add alert_data(today))
-inventory/views.py
-inventory/urls.py
-templates/base.html         (add Alerts menu)
-templates/inventory/dashboard.html   (edit: four counts as links)
-templates/inventory/alerts_low_stock.html
-templates/inventory/alerts_near_expiry.html
-templates/inventory/alerts_expired.html
+src/inventory/logic.py          (add is_near_expiry, available_quantity, is_low_stock)
+src/inventory/services.py       (add alert_data(today))
+src/inventory/views.py
+src/inventory/urls.py
+src/templates/base.html         (add Alerts menu)
+src/templates/inventory/dashboard.html   (edit: four counts as links)
+src/templates/inventory/alerts_low_stock.html
+src/templates/inventory/alerts_near_expiry.html
+src/templates/inventory/alerts_expired.html
 tests/test_logic.py         (add)
 tests/test_alerts.py        (create)
 ```
@@ -36,16 +36,16 @@ tests/test_alerts.py        (create)
 6. Do **not** show purchase price or valuation on any alert page.
 7. Tests, manual check, commit.
 
-**AI prompt:** "Implement Ticket 04 using the pure functions in `inventory/logic.py`. Provide complete files labelled with paths and change nothing else."
+**AI prompt:** "Implement Ticket 04 using the pure functions in `src/inventory/logic.py`. Provide complete files labelled with paths and change nothing else."
 
 ## Commands
 ```
 git switch -c ticket-04-alerts
 pytest -v
-python manage.py runserver
-findstr "django" inventory\logic.py
+python src\manage.py runserver
+findstr "django" src\inventory\logic.py
 git status
-git add inventory templates tests
+git add src tests
 git commit -m "feat: alerts pages and dashboard counts"
 git switch main
 git merge ticket-04-alerts

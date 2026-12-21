@@ -4,22 +4,25 @@
 **Depends on:** Ticket 01 merged
 **PRD sections:** 2.2, 2.3, 2.4 (ledger principle), 3.2, 3.8
 
+## Layout reminder
+All code is under `src/` (see Ticket 01 "Project layout"). Run commands from the project root. Tests stay in `tests/`.
+
 ## Purpose
 Add suppliers, batches and the immutable stock ledger, then let any logged-in user receive stock. Stock enters the system **only** through a validated, all-or-nothing receipt that creates a `RECEIPT` movement.
 
 ## Files to create or edit
 ```
-inventory/logic.py          (add validate_receipt)
-inventory/models.py         (add Supplier, Batch, StockMovement + ledger manager)
-inventory/admin.py          (StockMovement fully read-only)
-inventory/services.py       (create: receive_stock(), batch_stock())
-inventory/forms.py          (supplier form, receive form)
-inventory/views.py
-inventory/urls.py
-templates/base.html         (add Suppliers, Receive links)
-templates/inventory/supplier_list.html
-templates/inventory/supplier_form.html
-templates/inventory/receive.html
+src/inventory/logic.py          (add to_whole_number, validate_receipt)
+src/inventory/models.py         (add Supplier, Batch, StockMovement + ledger manager)
+src/inventory/admin.py          (StockMovement fully read-only)
+src/inventory/services.py       (create: receive_stock(), batch_stock(), ReceiptError)
+src/inventory/forms.py          (supplier form, receive form)
+src/inventory/views.py
+src/inventory/urls.py
+src/templates/base.html         (add Suppliers, Receive links)
+src/templates/inventory/supplier_list.html
+src/templates/inventory/supplier_form.html
+src/templates/inventory/receive.html
 tests/test_logic.py         (add receipt tests)
 tests/test_models.py        (create: ledger tests)
 tests/test_receive.py       (create)
@@ -33,6 +36,7 @@ tests/test_receive.py       (create)
    - expiry `<= today` → `Expiry date must be in the future`. A **missing** expiry also uses this message (assumption; confirm with the owner).
    - `existing_expiry` given and different from `expiry_date` → `Expiry date does not match this batch`
    - `today` is always a parameter; the function never reads the clock.
+   - Add the helper `to_whole_number(value)` (int or digit text → int, otherwise `None`) and use it for the quantity check.
 3. Add models:
    - `Supplier` (name required, phone, notes).
    - `Batch` (product, batch_number, expiry_date, purchase_price, mrp, supplier optional, created_at auto). `unique_together (product, batch_number)`. Money = `DecimalField(max_digits=10, decimal_places=2)`. Foreign keys use `on_delete=PROTECT`.
@@ -43,20 +47,22 @@ tests/test_receive.py       (create)
    - `receive_stock(user, product, batch_number, expiry_date, quantity, purchase_price, mrp, supplier, reference, today)` runs inside `transaction.atomic()`: look up existing batch → call `validate_receipt()` with its expiry → create batch if needed → create `RECEIPT` movement (+quantity, `created_by=user`). Any failure leaves **no** batch and **no** movement.
 6. Views: supplier list/add (name required), Receive form (active products only; supplier optional; fields per PRD). "Today" is `timezone.localdate()`. Show validation messages exactly as returned.
 7. Staff may use the Receive form. Staff will type purchase price here (it is required) but must never see it again; this is enforced in Ticket 05. Do not display purchase price on any list in this ticket.
-8. Migrate, test, manual check, commit.
+8. Forms: `batch_number`, `expiry_date` and `quantity` are **not** marked required in the Django form, so blank values reach `validate_receipt()` and show the exact PRD messages. Inactive products are filtered out of the product dropdown.
+9. If the batch already exists, its original purchase price and MRP are kept; only a new RECEIPT movement is added.
+10. Migrate (creates `0002_...`; commit the migration file), test, manual check, commit.
 
-**AI prompt:** "Implement Ticket 02. Use `validate_receipt()` from `inventory/logic.py` and do not copy its rules into views. Provide complete files labelled with paths and change nothing else."
+**AI prompt:** "Implement Ticket 02. Use `validate_receipt()` from `src/inventory/logic.py` and do not copy its rules into views. Provide complete files labelled with paths and change nothing else."
 
 ## Commands
 ```
 git switch -c ticket-02-receive
-python manage.py makemigrations
-python manage.py migrate
+python src\manage.py makemigrations
+python src\manage.py migrate
 pytest -v
-python manage.py runserver
-findstr "django" inventory\logic.py
+python src\manage.py runserver
+findstr "django" src\inventory\logic.py
 git status
-git add config inventory templates static tests
+git add src tests
 git commit -m "feat: suppliers, batches, immutable ledger, receive stock"
 git switch main
 git merge ticket-02-receive

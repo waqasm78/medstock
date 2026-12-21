@@ -9,14 +9,14 @@ Issue stock First-Expiry-First-Out across **non-expired** batches, all or nothin
 
 ## Files to create or edit
 ```
-inventory/logic.py          (add is_expired, allocate_fefo, validate_issue)
-inventory/permissions.py    (create: is_owner(user) only)
-inventory/services.py       (add product_batches_with_stock(), issue_stock())
-inventory/forms.py          (issue form)
-inventory/views.py
-inventory/urls.py
-templates/base.html         (add Issue link)
-templates/inventory/issue.html
+src/inventory/logic.py          (add is_expired, allocate_fefo, validate_issue)
+src/inventory/permissions.py    (create: is_owner(user) only)
+src/inventory/services.py       (add product_batches_with_stock(), issue_stock())
+src/inventory/forms.py          (issue form)
+src/inventory/views.py
+src/inventory/urls.py
+src/templates/base.html         (add Issue link)
+src/templates/inventory/issue.html
 tests/test_logic.py         (add)
 tests/test_issue.py         (create)
 ```
@@ -40,10 +40,10 @@ tests/test_issue.py         (create)
 ```
 git switch -c ticket-03-issue
 pytest -v
-python manage.py runserver
-findstr "django" inventory\logic.py
+python src\manage.py runserver
+findstr "django" src\inventory\logic.py
 git status
-git add inventory templates tests
+git add src tests
 git commit -m "feat: FEFO issue stock"
 git switch main
 git merge ticket-03-issue

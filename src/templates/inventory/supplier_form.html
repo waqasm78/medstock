@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Add supplier</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save supplier</button>
+  <a href="{% url 'supplier_list' %}">Cancel</a>
+</form>
+{% endblock %}

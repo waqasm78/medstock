@@ -9,12 +9,12 @@ Make every screen readable on a phone with plain CSS: clear status badges, table
 
 ## Files to create or edit
 ```
-static/css/style.css
-templates/base.html                      (viewport meta tag, nav layout)
-templates/inventory/*.html               (table wrappers, badge classes, button classes)
-templates/inventory/_status_badge.html   (create: small reusable badge snippet)
-inventory/templatetags/__init__.py       (optional)
-inventory/templatetags/stock_extras.py   (optional: badge helper; may import Django)
+src/static/css/style.css
+src/templates/base.html                      (viewport meta tag, nav layout)
+src/templates/inventory/*.html               (table wrappers, badge classes, button classes)
+src/templates/inventory/_status_badge.html   (create: small reusable badge snippet)
+src/inventory/templatetags/__init__.py       (optional)
+src/inventory/templatetags/stock_extras.py   (optional: badge helper; may import Django)
 screenshots/                             (your own before/after images)
 tests/test_ui_markup.py                  (create)
 ```
@@ -31,7 +31,7 @@ tests/test_ui_markup.py                  (create)
    - `Expired` red, `Near expiry` amber, `Out of stock` grey.
    - Apply them on product list, alert pages and batch views using the existing logic functions, not new rules.
 5. Wrap every table in `.table-wrap`. Put large Receive and Issue buttons on the dashboard.
-6. Check at phone width in the browser (F12 → device toolbar). Optional: test on a real phone on trusted Wi-Fi with `python manage.py runserver 0.0.0.0:8000` and your PC's IP in `ALLOWED_HOSTS`; turn it off afterwards.
+6. Check at phone width in the browser (F12 → device toolbar). Optional: test on a real phone on trusted Wi-Fi with `python src\manage.py runserver 0.0.0.0:8000` and your PC's IP in `ALLOWED_HOSTS`; turn it off afterwards.
 7. Run all tests, take "after" screenshots, commit.
 
 **AI prompt:** "Implement Ticket 07: CSS and template markup only. Do not change views, models or logic. Provide complete files labelled with paths and change nothing else."
@@ -40,9 +40,9 @@ tests/test_ui_markup.py                  (create)
 ```
 git switch -c ticket-07-ui
 pytest -v
-python manage.py runserver
+python src\manage.py runserver
 git status
-git add static templates inventory screenshots tests
+git add src screenshots tests
 git commit -m "style: phone-friendly layout and status badges"
 git switch main
 git merge ticket-07-ui
@@ -58,7 +58,7 @@ git push
 - [ ] All earlier tests still pass; no view, model or logic file changed.
 
 ## Tests to write
-`tests/test_ui_markup.py`: dashboard HTML contains the viewport meta tag; alert pages wrap tables in `table-wrap`; expired page contains the text `Expired`; near-expiry page contains `Near expiry`; no template contains `http://` or `https://` asset links (scan `templates/` for `<link`/`<script src=`); Staff page output still has no purchase price.
+`tests/test_ui_markup.py`: dashboard HTML contains the viewport meta tag; alert pages wrap tables in `table-wrap`; expired page contains the text `Expired`; near-expiry page contains `Near expiry`; no template contains `http://` or `https://` asset links (scan `src/templates/` for `<link`/`<script src=`); Staff page output still has no purchase price.
 
 ## Out of scope
 JavaScript, dark mode, logos, barcode scanning, new features.
