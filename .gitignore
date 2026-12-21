@@ -1,0 +1,13 @@
+.env*
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+media/
+backups/
+restore_test/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+data/exports/
