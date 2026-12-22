@@ -1,5 +1,11 @@
 {% extends "base.html" %}
+{% block title %}Dashboard - MedStock{% endblock %}
 {% block content %}
 <h1>Dashboard</h1>
-<p><a href="{% url 'product_list' %}">Total products: <strong>{{ total_products }}</strong></a></p>
+<ul>
+  <li><a href="{% url 'product_list' %}">Total products: <strong>{{ total_products }}</strong></a></li>
+  <li><a href="{% url 'alerts_low_stock' %}">Low stock products: <strong>{{ low_stock_count }}</strong></a></li>
+  <li><a href="{% url 'alerts_near_expiry' %}">Near-expiry batches: <strong>{{ near_expiry_count }}</strong></a></li>
+  <li><a href="{% url 'alerts_expired' %}">Expired batches: <strong>{{ expired_count }}</strong></a></li>
+</ul>
 {% endblock %}

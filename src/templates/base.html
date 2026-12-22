@@ -15,6 +15,7 @@
     <a href="{% url 'supplier_list' %}">Suppliers</a>
     <a href="{% url 'receive' %}">Receive</a>
     <a href="{% url 'issue' %}">Issue</a>
+    <a href="{% url 'alerts_low_stock' %}">Alerts</a>
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
       <button type="submit">Log out ({{ user.get_username }})</button>

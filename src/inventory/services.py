@@ -3,8 +3,11 @@ from django.db import transaction
 from django.db.models import Sum
 from django.db.models.functions import Coalesce
 
-from .logic import allocate_fefo, to_whole_number, validate_issue, validate_receipt
-from .models import Batch, StockMovement
+from .logic import (
+    allocate_fefo, available_quantity, is_expired, is_low_stock, is_near_expiry,
+    to_whole_number, validate_issue, validate_receipt,
+)
+from .models import Batch, Product, StockMovement
 from .permissions import is_owner
 
 
@@ -97,3 +100,37 @@ def issue_stock(user, product, quantity, reference, today):
             )
             for batch_id, taken in allocation
         ]
+
+
+def alert_data(today):
+    """One source of truth for the dashboard AND the three alert pages."""
+    totals = dict(
+        StockMovement.objects.order_by().values_list("batch_id").annotate(t=Sum("quantity"))
+    )
+    batches = list(Batch.objects.select_related("product").order_by("expiry_date", "created_at"))
+
+    near, expired, by_product = [], [], {}
+    for b in batches:
+        stock = totals.get(b.id, 0)
+        by_product.setdefault(b.product_id, []).append(
+            {"expiry_date": b.expiry_date, "quantity": stock}
+        )
+        if stock <= 0:
+            continue
+        if is_expired(b.expiry_date, today):
+            expired.append({"batch": b, "stock": stock})
+        elif is_near_expiry(b.expiry_date, today):
+            near.append({"batch": b, "stock": stock})
+
+    low = []
+    for p in Product.objects.filter(is_active=True).order_by("name"):
+        available = available_quantity(by_product.get(p.id, []), today)
+        if is_low_stock(available, p.reorder_level):
+            low.append({"product": p, "available": available})
+
+    return {
+        "low_stock_products": low,
+        "near_expiry_batches": near,
+        "expired_batches": expired,
+        "total_products": Product.objects.count(),
+    }

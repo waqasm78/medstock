@@ -6,12 +6,36 @@ from django.utils import timezone
 
 from .forms import IssueForm, ProductForm, ReceiveForm, SupplierForm
 from .models import Product, Supplier
-from .services import IssueError, ReceiptError, issue_stock, receive_stock
+from .services import IssueError, ReceiptError, alert_data, issue_stock, receive_stock
 
 
 @login_required
 def dashboard(request):
-    return render(request, "inventory/dashboard.html", {"total_products": Product.objects.count()})
+    data = alert_data(timezone.localdate())
+    return render(request, "inventory/dashboard.html", {
+        "total_products": data["total_products"],
+        "low_stock_count": len(data["low_stock_products"]),
+        "near_expiry_count": len(data["near_expiry_batches"]),
+        "expired_count": len(data["expired_batches"]),
+    })
+
+
+@login_required
+def alerts_low_stock(request):
+    data = alert_data(timezone.localdate())
+    return render(request, "inventory/alerts_low_stock.html", {"rows": data["low_stock_products"]})
+
+
+@login_required
+def alerts_near_expiry(request):
+    data = alert_data(timezone.localdate())
+    return render(request, "inventory/alerts_near_expiry.html", {"rows": data["near_expiry_batches"]})
+
+
+@login_required
+def alerts_expired(request):
+    data = alert_data(timezone.localdate())
+    return render(request, "inventory/alerts_expired.html", {"rows": data["expired_batches"]})
 
 
 @login_required

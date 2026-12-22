@@ -2,6 +2,7 @@
 
 Standard library only. No framework imports in this file.
 """
+from datetime import timedelta
 
 NAME_REQUIRED = "Name is required"
 # Not in PRD 3.8 (suggested wording).
@@ -29,8 +30,6 @@ def validate_product(name, reorder_level):
         errors.append(REORDER_LEVEL_INVALID)
     return errors
 
-
-# Standard library only. NO Django imports.
 
 def to_whole_number(value):
     """Return value as an int if it is a whole number, else None.
@@ -121,3 +120,19 @@ def validate_issue(quantity, is_controlled, is_owner):
     if is_controlled and not is_owner:
         errors.append(CONTROLLED_OWNER_ONLY)
     return errors
+
+
+# ---- Ticket 04: alerts ----
+def is_near_expiry(expiry_date, today, window_days=90):
+    """Not expired AND expiring within window_days. Today and day 90 are near; day 91 is not."""
+    return today <= expiry_date <= today + timedelta(days=window_days)
+
+
+def available_quantity(batches, today):
+    """Sum of 'quantity' over NON-expired batches (expiry today is still usable)."""
+    return sum(b["quantity"] for b in batches if not is_expired(b["expiry_date"], today))
+
+
+def is_low_stock(available, reorder_level):
+    """Low stock when available <= reorder level."""
+    return available <= reorder_level

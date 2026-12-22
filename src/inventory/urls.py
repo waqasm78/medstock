@@ -11,4 +11,7 @@ urlpatterns = [
     path("suppliers/add/", views.supplier_add, name="supplier_add"),
     path("receive/", views.receive, name="receive"),
     path("issue/", views.issue, name="issue"),
+    path("alerts/low-stock/", views.alerts_low_stock, name="alerts_low_stock"),
+    path("alerts/near-expiry/", views.alerts_near_expiry, name="alerts_near_expiry"),
+    path("alerts/expired/", views.alerts_expired, name="alerts_expired"),
 ]
