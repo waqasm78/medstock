@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from .forms import IssueForm, ProductForm, ReceiveForm, SupplierForm
 from .models import Product, Supplier
-from .services import IssueError, ReceiptError, alert_data, issue_stock, receive_stock
+from .services import IssueError, ReceiptError, alert_data, issue_stock, product_stock, receive_stock
 
 
 @login_required
@@ -44,6 +44,12 @@ def product_list(request):
     products = Product.objects.all()
     if query:
         products = products.filter(Q(name__icontains=query) | Q(generic_name__icontains=query))
+    products = list(products)
+    summary = product_stock(timezone.localdate())
+    for p in products:
+        s = summary.get(p.id, {})
+        p.available = s.get("available", 0)
+        p.expired_qty = s.get("expired", 0)
     return render(request, "inventory/product_list.html", {"products": products, "query": query})
 
 

@@ -4,7 +4,7 @@ from django.db.models import Sum
 from django.db.models.functions import Coalesce
 
 from .logic import (
-    allocate_fefo, available_quantity, is_expired, is_low_stock, is_near_expiry,
+    allocate_fefo, available_quantity, expired_quantity, is_expired, is_low_stock, is_near_expiry,
     to_whole_number, validate_issue, validate_receipt,
 )
 from .models import Batch, Product, StockMovement
@@ -133,4 +133,20 @@ def alert_data(today):
         "near_expiry_batches": near,
         "expired_batches": expired,
         "total_products": Product.objects.count(),
+    }
+
+
+def product_stock(today):
+    """{product_id: {"available": usable units, "expired": expired units still on hand}}"""
+    totals = dict(
+        StockMovement.objects.order_by().values_list("batch_id").annotate(t=Sum("quantity"))
+    )
+    by_product = {}
+    for b in Batch.objects.all():
+        by_product.setdefault(b.product_id, []).append(
+            {"expiry_date": b.expiry_date, "quantity": totals.get(b.id, 0)}
+        )
+    return {
+        pid: {"available": available_quantity(rows, today), "expired": expired_quantity(rows, today)}
+        for pid, rows in by_product.items()
     }

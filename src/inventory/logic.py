@@ -136,3 +136,8 @@ def available_quantity(batches, today):
 def is_low_stock(available, reorder_level):
     """Low stock when available <= reorder level."""
     return available <= reorder_level
+
+
+def expired_quantity(batches, today):
+    """Sum of 'quantity' over EXPIRED batches (still on the shelf, not usable)."""
+    return sum(b["quantity"] for b in batches if is_expired(b["expiry_date"], today))
