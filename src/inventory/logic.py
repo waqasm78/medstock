@@ -141,3 +141,39 @@ def is_low_stock(available, reorder_level):
 def expired_quantity(batches, today):
     """Sum of 'quantity' over EXPIRED batches (still on the shelf, not usable)."""
     return sum(b["quantity"] for b in batches if is_expired(b["expiry_date"], today))
+
+
+# ---- Ticket 05: owner stock corrections ----
+REASON_REQUIRED = "Reason is required"
+# The next two are not in PRD 3.8 (suggested wording).
+BELOW_ZERO = "Stock cannot go below zero"
+ADJUSTMENT_INVALID = "Adjustment must be a non-zero whole number"
+
+
+def validate_reason(reason):
+    return [] if reason and str(reason).strip() else [REASON_REQUIRED]
+
+
+def validate_non_negative_result(current_stock, change):
+    return [BELOW_ZERO] if current_stock + change < 0 else []
+
+
+def validate_adjustment(change, reason, current_stock):
+    value = to_whole_number(change)
+    if value is None or value == 0:
+        errors = [ADJUSTMENT_INVALID]
+    else:
+        errors = validate_non_negative_result(current_stock, value)
+    return errors + validate_reason(reason)
+
+
+def validate_removal(quantity, current_stock, reason=None, reason_required=False):
+    """For write-off and return to supplier."""
+    qty = to_whole_number(quantity)
+    if qty is None or qty < 1:
+        errors = [QUANTITY_INVALID]
+    else:
+        errors = validate_non_negative_result(current_stock, -qty)
+    if reason_required:
+        errors += validate_reason(reason)
+    return errors

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Batch {{ batch.batch_number }} - MedStock{% endblock %}
+{% block content %}
+<h1>{{ batch.product }} / {{ batch.batch_number }}</h1>
+<ul>
+  <li>Expiry: {{ batch.expiry_date|date:"Y-m-d" }}</li>
+  <li>In stock: {{ batch.stock }}</li>
+  <li>MRP: {{ batch.mrp }}</li>
+  <li>Supplier: {{ batch.supplier|default:"-" }}</li>
+  {% if show_price %}<li>Purchase price: {{ batch.purchase_price }}</li>{% endif %}
+</ul>
+{% include "inventory/_movement_table.html" %}
+{% endblock %}

@@ -1,10 +1,9 @@
-<!DOCTYPE html>
+{% load static roles %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MedStock{% endblock %}</title>
-  {% load static %}
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
@@ -16,6 +15,12 @@
     <a href="{% url 'receive' %}">Receive</a>
     <a href="{% url 'issue' %}">Issue</a>
     <a href="{% url 'alerts_low_stock' %}">Alerts</a>
+    <a href="{% url 'movement_history' %}">History</a>
+    {% if user|is_owner %}
+    <a href="{% url 'adjust' %}">Adjust</a>
+    <a href="{% url 'write_off' %}">Write-off</a>
+    <a href="{% url 'return_to_supplier' %}">Return</a>
+    {% endif %}
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
       <button type="submit">Log out ({{ user.get_username }})</button>

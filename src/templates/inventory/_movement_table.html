@@ -1,0 +1,16 @@
+<p>Newest first.</p>
+<div class="table-wrap" style="overflow-x:auto">
+<table>
+  <thead><tr><th>Time</th><th>Product</th><th>Batch</th><th>Type</th><th>Quantity</th><th>Reference</th><th>Reason</th><th>User</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.created_at|date:"Y-m-d H:i" }}</td><td>{{ r.batch__product__name }}</td>
+      <td><a href="{% url 'batch_detail' r.batch_id %}">{{ r.batch__batch_number }}</a></td>
+      <td>{{ r.type_label }}</td><td>{{ r.quantity }}</td><td>{{ r.reference }}</td>
+      <td>{{ r.reason }}</td><td>{{ r.created_by__username }}</td></tr>
+  {% empty %}
+    <tr><td colspan="8">No movements.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
