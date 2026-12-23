@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}CSV / Backup - MedStock{% endblock %}
+{% block content %}
+<h1>CSV / Backup</h1>
+{% if messages %}<ul class="messages">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+
+<h2>Export</h2>
+<ul>
+  <li><a href="{% url 'export_products' %}">products.csv</a></li>
+  <li><a href="{% url 'export_batches' %}">batches.csv</a> (includes purchase prices)</li>
+  <li><a href="{% url 'export_movements' %}">movements.csv</a></li>
+</ul>
+
+<h2>Import opening stock</h2>
+<p><strong>Import opening stock only once.</strong></p>
+<p>Header: <code>product_name,batch_number,expiry_date,quantity,purchase_price,mrp</code>.
+Dates are YYYY-MM-DD. Add the products first, using the exact same names.
+In Excel, format the batch and date columns as Text, and save as "CSV UTF-8".</p>
+
+{% if errors %}
+<p class="errorlist">Nothing was imported. Row 1 is the first row under the header.</p>
+<ul class="errorlist">
+  {% for row, message in errors %}<li>{% if row %}Row {{ row }}: {% endif %}{{ message }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+<form method="post" action="{% url 'csv_import' %}" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="primary">Import</button>
+</form>
+{% endblock %}

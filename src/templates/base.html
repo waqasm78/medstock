@@ -20,6 +20,7 @@
     <a href="{% url 'adjust' %}">Adjust</a>
     <a href="{% url 'write_off' %}">Write-off</a>
     <a href="{% url 'return_to_supplier' %}">Return</a>
+    <a href="{% url 'csv_tools' %}">CSV / Backup</a>
     {% endif %}
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}

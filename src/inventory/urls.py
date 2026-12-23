@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import owner_views, views
+from . import csv_views, owner_views, views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -19,4 +19,9 @@ urlpatterns = [
     path("return-to-supplier/", owner_views.return_to_supplier, name="return_to_supplier"),
     path("history/", owner_views.movement_history, name="movement_history"),
     path("batches/<int:pk>/", owner_views.batch_detail, name="batch_detail"),
+    path("csv/", csv_views.csv_tools, name="csv_tools"),
+    path("csv/import/", csv_views.csv_import, name="csv_import"),
+    path("csv/export/products/", csv_views.export_products, name="export_products"),
+    path("csv/export/batches/", csv_views.export_batches, name="export_batches"),
+    path("csv/export/movements/", csv_views.export_movements, name="export_movements"),
 ]
