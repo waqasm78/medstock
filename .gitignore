@@ -11,3 +11,4 @@ restore_test/
 .ruff_cache/
 .DS_Store
 data/exports/
+data/sample/draft_*.csv
