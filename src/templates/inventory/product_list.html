@@ -2,11 +2,13 @@
 {% block title %}Products - MedStock{% endblock %}
 {% block content %}
 <h1>Products</h1>
-<form method="get">
-  <p><input type="text" name="q" value="{{ query }}" placeholder="Search brand or generic name" aria-label="Search products"></p>
-  <p><button type="submit">Search</button></p>
-</form>
-<p><a class="btn" href="{% url 'product_add' %}">Add product</a></p>
+<div class="toolbar">
+  <form method="get">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search brand or generic name" aria-label="Search products">
+    <button type="submit">Search</button>
+  </form>
+  <a class="btn btn-primary" href="{% url 'product_add' %}">Add product</a>
+</div>
 <div class="table-wrap">
 <table>
   <thead><tr><th>Name</th><th>Generic</th><th>Strength</th><th>Form</th><th>Pack</th><th>Available</th><th>Expired stock</th><th>Reorder</th><th>Controlled</th><th>Active</th><th></th></tr></thead>
