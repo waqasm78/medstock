@@ -3,13 +3,14 @@
 {% block content %}
 <h1>Low stock</h1>
 <p>Active products whose usable (non-expired) stock is at or below the reorder level.</p>
-<div class="table-wrap" style="overflow-x:auto">
+<div class="table-wrap">
 <table>
   <thead><tr><th>Product</th><th>Generic</th><th>Strength</th><th>Available</th><th>Reorder level</th></tr></thead>
   <tbody>
   {% for r in rows %}
     <tr><td>{{ r.product.name }}</td><td>{{ r.product.generic_name }}</td><td>{{ r.product.strength }}</td>
-        <td>{{ r.available }}</td><td>{{ r.product.reorder_level }}</td></tr>
+        <td>{{ r.available }} {% if r.available == 0 %}{% include "inventory/_status_badge.html" with status="out" %}{% endif %}</td>
+        <td>{{ r.product.reorder_level }}</td></tr>
   {% empty %}
     <tr><td colspan="5">No low stock products.</td></tr>
   {% endfor %}

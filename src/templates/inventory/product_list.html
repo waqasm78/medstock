@@ -3,11 +3,11 @@
 {% block content %}
 <h1>Products</h1>
 <form method="get">
-  <input type="text" name="q" value="{{ query }}" placeholder="Search brand or generic name">
-  <button type="submit">Search</button>
+  <p><input type="text" name="q" value="{{ query }}" placeholder="Search brand or generic name" aria-label="Search products"></p>
+  <p><button type="submit">Search</button></p>
 </form>
-<p><a href="{% url 'product_add' %}">Add product</a></p>
-<div class="table-wrap" style="overflow-x:auto">
+<p><a class="btn" href="{% url 'product_add' %}">Add product</a></p>
+<div class="table-wrap">
 <table>
   <thead><tr><th>Name</th><th>Generic</th><th>Strength</th><th>Form</th><th>Pack</th><th>Available</th><th>Expired stock</th><th>Reorder</th><th>Controlled</th><th>Active</th><th></th></tr></thead>
   <tbody>
@@ -15,7 +15,9 @@
     <tr>
       <td>{{ p.name }}</td><td>{{ p.generic_name }}</td><td>{{ p.strength }}</td>
       <td>{{ p.dosage_form }}</td><td>{{ p.pack_size }}</td>
-      <td>{{ p.available }}</td><td>{{ p.expired_qty }}</td><td>{{ p.reorder_level }}</td>
+      <td>{{ p.available }} {% if p.available == 0 %}{% include "inventory/_status_badge.html" with status="out" %}{% endif %}</td>
+      <td>{{ p.expired_qty }} {% if p.expired_qty %}{% include "inventory/_status_badge.html" with status="expired" %}{% endif %}</td>
+      <td>{{ p.reorder_level }}</td>
       <td>{{ p.is_controlled|yesno:"Yes,No" }}</td><td>{{ p.is_active|yesno:"Yes,No" }}</td>
       <td><a href="{% url 'product_edit' p.pk %}">Edit</a></td>
     </tr>

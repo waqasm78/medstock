@@ -2,6 +2,10 @@
 {% block title %}Dashboard - MedStock{% endblock %}
 {% block content %}
 <h1>Dashboard</h1>
+<div class="actions">
+  <a class="btn btn-primary btn-large" href="{% url 'receive' %}">Receive Stock</a>
+  <a class="btn btn-primary btn-large" href="{% url 'issue' %}">Issue Stock</a>
+</div>
 <ul>
   <li><a href="{% url 'product_list' %}">Total products: <strong>{{ total_products }}</strong></a></li>
   <li><a href="{% url 'alerts_low_stock' %}">Low stock products: <strong>{{ low_stock_count }}</strong></a></li>

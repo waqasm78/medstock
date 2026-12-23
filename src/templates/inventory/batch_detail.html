@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load stock_extras %}
 {% block title %}Batch {{ batch.batch_number }} - MedStock{% endblock %}
 {% block content %}
 <h1>{{ batch.product }} / {{ batch.batch_number }}</h1>
 <ul>
-  <li>Expiry: {{ batch.expiry_date|date:"Y-m-d" }}</li>
-  <li>In stock: {{ batch.stock }}</li>
+  <li>Expiry: {{ batch.expiry_date|date:"Y-m-d" }} {% include "inventory/_status_badge.html" with status=batch.expiry_date|expiry_status %}</li>
+  <li>In stock: {{ batch.stock }} {% if batch.stock == 0 %}{% include "inventory/_status_badge.html" with status="out" %}{% endif %}</li>
   <li>MRP: {{ batch.mrp }}</li>
   <li>Supplier: {{ batch.supplier|default:"-" }}</li>
   {% if show_price %}<li>Purchase price: {{ batch.purchase_price }}</li>{% endif %}

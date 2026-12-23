@@ -4,7 +4,7 @@
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
-  <button type="submit">Save supplier</button>
+  <button type="submit" class="primary">Save supplier</button>
   <a href="{% url 'supplier_list' %}">Cancel</a>
 </form>
 {% endblock %}

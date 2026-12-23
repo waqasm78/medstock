@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block title %}Receive Stock - MedStock{% endblock %}
 {% block content %}
 <h1>Receive Stock</h1>
 
@@ -18,6 +19,6 @@
       {% for e in field.errors %}<span class="error">{{ e }}</span>{% endfor %}
     </p>
   {% endfor %}
-  <button type="submit">Receive Stock</button>
+  <button type="submit" class="btn-primary btn-large">Receive Stock</button>
 </form>
 {% endblock %}

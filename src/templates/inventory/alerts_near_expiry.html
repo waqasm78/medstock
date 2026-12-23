@@ -2,13 +2,14 @@
 {% block title %}Near expiry - MedStock{% endblock %}
 {% block content %}
 <h1>Near expiry</h1>
-<div class="table-wrap" style="overflow-x:auto">
+<div class="table-wrap">
 <table>
   <thead><tr><th>Product</th><th>Batch</th><th>Expiry date</th><th>In stock</th><th>Status</th></tr></thead>
   <tbody>
   {% for r in rows %}
     <tr><td>{{ r.batch.product.name }}</td><td>{{ r.batch.batch_number }}</td>
-        <td>{{ r.batch.expiry_date|date:"Y-m-d" }}</td><td>{{ r.stock }}</td><td>Near expiry</td></tr>
+        <td>{{ r.batch.expiry_date|date:"Y-m-d" }}</td><td>{{ r.stock }}</td>
+        <td>{% include "inventory/_status_badge.html" with status="near" %}</td></tr>
   {% empty %}
     <tr><td colspan="5">No batches here.</td></tr>
   {% endfor %}
