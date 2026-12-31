@@ -1,0 +1,31 @@
+:root{--accent:#1d4ed8;--accent-soft:#dbeafe;--green:#15803d;--red:#b91c1c;--orange:#c2410c;--purple:#6d28d9;--amber:#a16207}
+.sidebar{background:#0f172a}
+.sidebar .brand,.sidebar a{color:#f1f5f9}
+.sidebar h2{color:#94a3b8}
+.sidebar a:hover{background:#1e293b}
+.sidebar a[aria-current]{background:var(--accent);color:#fff}
+.sidebar .icon{color:#60a5fa}
+.sidebar a[href="/receive/"] .icon{color:#4ade80}
+.sidebar a[href*="expired"] .icon,.sidebar a[href="/write-off/"] .icon{color:#f87171}
+.sidebar a[href*="alerts/low"] .icon,.sidebar a[href*="near"] .icon,.sidebar a[href="/adjust/"] .icon{color:#fb923c}
+.sidebar a[aria-current] .icon{color:#fff}
+th{background:var(--accent-soft);color:#1e3a8a}
+a[href="/receive/"].btn,main[data-page=receive] form[method=post] button{background:var(--green);border-color:var(--green);color:#fff}
+a[href="/issue/"].btn{background:var(--accent);color:#fff}
+main[data-page=write_off] form[method=post] button{background:var(--red);border-color:var(--red)}
+main[data-page=adjust] form[method=post] button{background:var(--orange);border-color:var(--orange)}
+main[data-page=return_to_supplier] form[method=post] button{background:var(--purple);border-color:var(--purple)}
+.stat{border-left:6px solid var(--tone,var(--accent))}
+.stat .icon{color:var(--tone,var(--accent))}
+.stat[href*="low-stock"]{--tone:var(--orange)}
+.stat[href*="near"]{--tone:var(--amber)}
+.stat[href*="expired"]{--tone:var(--red)}
+.page-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--s3);margin-bottom:var(--s3)}
+.page-head h1{margin:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pages{display:flex;gap:var(--s3);align-items:center}
+.empty{text-align:center;color:var(--muted);padding:var(--s5)}
+.lists{margin-top:var(--s4)}
+.lists ul{margin:0;padding-left:1.2rem}
+.shell main:not([data-page=batch_detail]) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.page-head{justify-content:flex-end}

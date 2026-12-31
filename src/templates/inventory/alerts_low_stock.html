@@ -1,20 +1,19 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Low stock - MedStock{% endblock %}
 {% block content %}
-<h1>Low stock</h1>
-<p>Active products whose usable (non-expired) stock is at or below the reorder level.</p>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Product</th><th>Generic</th><th>Strength</th><th>Available</th><th>Reorder level</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-    <tr><td>{{ r.product.name }}</td><td>{{ r.product.generic_name }}</td><td>{{ r.product.strength }}</td>
-        <td>{{ r.available }} {% if r.available == 0 %}{% include "inventory/_status_badge.html" with status="out" %}{% endif %}</td>
-        <td>{{ r.product.reorder_level }}</td></tr>
-  {% empty %}
-    <tr><td colspan="5">No low stock products.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
+{% include "inventory/_page_header.html" with heading="Low stock" %}
+<p>Active products whose usable stock is at or below the reorder level.</p>
+{% paginate rows "product.name,product.generic_name" as page %}
+{% include "inventory/_search.html" %}
+<div class="table-wrap"><table>
+<thead><tr><th>Product</th><th>Generic</th><th>Strength</th><th class="num">Available</th><th class="num">Reorder level</th></tr></thead>
+<tbody>
+{% for r in page %}
+<tr><td>{{ r.product.name }}</td><td>{{ r.product.generic_name }}</td><td>{{ r.product.strength }}</td><td class="num">{{ r.available|intcomma }} {% if r.available == 0 %}{% include "inventory/_status_badge.html" with status="out" %}{% endif %}</td><td class="num">{{ r.product.reorder_level|intcomma }}</td></tr>
+{% empty %}
+{% include "inventory/_empty.html" with cols=5 text="No low stock products." %}
+{% endfor %}
+</tbody></table></div>
+{% include "inventory/_pagination.html" %}
 {% endblock %}

@@ -1,15 +1,23 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Dashboard - MedStock{% endblock %}
+{% block page_action %}{% endblock %}
 {% block content %}
 <h1>Dashboard</h1>
 <div class="actions">
   <a class="btn btn-primary btn-large" href="{% url 'receive' %}">Receive Stock</a>
   <a class="btn btn-primary btn-large" href="{% url 'issue' %}">Issue Stock</a>
 </div>
-<ul>
-  <li><a href="{% url 'product_list' %}">Total products: <strong>{{ total_products }}</strong></a></li>
-  <li><a href="{% url 'alerts_low_stock' %}">Low stock products: <strong>{{ low_stock_count }}</strong></a></li>
-  <li><a href="{% url 'alerts_near_expiry' %}">Near-expiry batches: <strong>{{ near_expiry_count }}</strong></a></li>
-  <li><a href="{% url 'alerts_expired' %}">Expired batches: <strong>{{ expired_count }}</strong></a></li>
-</ul>
+<div class="cards">
+  {% url 'product_list' as href %}{% include "inventory/_stat_card.html" with value=total_products icon="box" label="Total products" %}
+  {% url 'alerts_low_stock' as href %}{% include "inventory/_stat_card.html" with value=low_stock_count icon="alert" label="Low stock products" %}
+  {% url 'alerts_near_expiry' as href %}{% include "inventory/_stat_card.html" with value=near_expiry_count icon="clock" label="Near-expiry batches" %}
+  {% url 'alerts_expired' as href %}{% include "inventory/_stat_card.html" with value=expired_count icon="alert" label="Expired batches" %}
+</div>
+{% alert_lists as a %}
+<div class="panels lists">
+<section class="panel"><h2>Low stock</h2><ul>{% for r in a.low_stock_products %}<li>{{ r.product.name }}: {{ r.available }} left</li>{% empty %}<li>Nothing to act on.</li>{% endfor %}</ul></section>
+<section class="panel"><h2>Expiring soon</h2><ul>{% for r in a.near_expiry_batches %}<li>{{ r.batch.product.name }} {{ r.batch.batch_number }}, {{ r.batch.expiry_date|date:"Y-m-d" }}</li>{% empty %}<li>Nothing to act on.</li>{% endfor %}</ul></section>
+<section class="panel"><h2>Expired</h2><ul>{% for r in a.expired_batches %}<li>{{ r.batch.product.name }} {{ r.batch.batch_number }}: {{ r.stock }} in stock</li>{% empty %}<li>Nothing to act on.</li>{% endfor %}</ul></section>
+</div>
 {% endblock %}

@@ -1,19 +1,18 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Near expiry - MedStock{% endblock %}
 {% block content %}
-<h1>Near expiry</h1>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Product</th><th>Batch</th><th>Expiry date</th><th>In stock</th><th>Status</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-    <tr><td>{{ r.batch.product.name }}</td><td>{{ r.batch.batch_number }}</td>
-        <td>{{ r.batch.expiry_date|date:"Y-m-d" }}</td><td>{{ r.stock }}</td>
-        <td>{% include "inventory/_status_badge.html" with status="near" %}</td></tr>
-  {% empty %}
-    <tr><td colspan="5">No batches here.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
+{% include "inventory/_page_header.html" with heading="Near expiry" %}
+{% paginate rows "batch.product.name,batch.batch_number" as page %}
+{% include "inventory/_search.html" %}
+<div class="table-wrap"><table>
+<thead><tr><th>Product</th><th>Batch</th><th>Expiry date</th><th class="num">In stock</th><th>Status</th></tr></thead>
+<tbody>
+{% for r in page %}
+<tr><td>{{ r.batch.product.name }}</td><td>{{ r.batch.batch_number }}</td><td>{{ r.batch.expiry_date|date:"Y-m-d" }}</td><td class="num">{{ r.stock|intcomma }}</td><td>{% include "inventory/_status_badge.html" with status="near" %}</td></tr>
+{% empty %}
+{% include "inventory/_empty.html" with cols=5 text="No batches here." %}
+{% endfor %}
+</tbody></table></div>
+{% include "inventory/_pagination.html" %}
 {% endblock %}

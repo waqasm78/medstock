@@ -1,17 +1,19 @@
 {% extends "base.html" %}
+{% load ui %}
+{% block title %}Suppliers - MedStock{% endblock %}
 {% block content %}
-<h1>Suppliers</h1>
-<p><a class="btn" href="{% url 'supplier_add' %}">Add supplier</a></p>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Name</th><th>Phone</th><th>Notes</th></tr></thead>
-  <tbody>
-  {% for s in suppliers %}
-    <tr><td>{{ s.name }}</td><td>{{ s.phone }}</td><td>{{ s.notes }}</td></tr>
-  {% empty %}
-    <tr><td colspan="3">No suppliers yet.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
+{% url "supplier_add" as add %}
+{% include "inventory/_page_header.html" with heading="Suppliers" action=add action_label="Add supplier" %}
+{% paginate suppliers "name,phone" as page %}
+{% include "inventory/_search.html" %}
+<div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Phone</th><th>Notes</th></tr></thead>
+<tbody>
+{% for r in page %}
+<tr><td>{{ r.name }}</td><td>{{ r.phone }}</td><td>{{ r.notes }}</td></tr>
+{% empty %}
+{% include "inventory/_empty.html" with cols=3 text="No suppliers found." %}
+{% endfor %}
+</tbody></table></div>
+{% include "inventory/_pagination.html" %}
 {% endblock %}

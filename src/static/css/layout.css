@@ -1,0 +1,30 @@
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:16px/1.5 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:var(--s4) var(--s3);z-index:20}
+.brand{display:block;font-weight:700;font-size:1.25rem;padding:0 var(--s2) var(--s3)}
+.sidebar h2{font-size:.875rem;color:var(--muted);margin:var(--s4) var(--s2) var(--s1)}
+.sidebar a{display:flex;align-items:center;gap:var(--s3);min-height:44px;padding:0 var(--s2);border-radius:var(--radius);color:var(--text);text-decoration:none}
+.sidebar a:hover{background:var(--bg)}
+.sidebar a[aria-current]{background:var(--accent-soft);color:#115e59;font-weight:600}
+.icon{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shell{margin-left:var(--side)}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s5);background:var(--card);border-bottom:1px solid var(--line)}
+.topbar .spacer{flex:1}
+.topbar form{margin:0}
+.user{position:relative}
+.user summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.user form{position:absolute;right:0;padding:var(--s2);background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);white-space:nowrap}
+main{padding:var(--s5);overflow-wrap:break-word}
+main.auth{max-width:24rem;margin:10vh auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+.topbar .menu{display:none}
+@media(max-width:800px){
+.shell{margin-left:0}
+.topbar{padding:var(--s2) var(--s3)}
+.topbar .menu{display:inline-flex}
+main{padding:var(--s4)}
+.sidebar{visibility:hidden;box-shadow:0 0 0 100vmax #0f172a66}
+.nav-open .sidebar{visibility:visible}
+}
+svg[hidden]{display:none}

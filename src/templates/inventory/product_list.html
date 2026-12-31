@@ -1,32 +1,19 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Products - MedStock{% endblock %}
 {% block content %}
-<h1>Products</h1>
-<div class="toolbar">
-  <form method="get">
-    <input type="text" name="q" value="{{ query }}" placeholder="Search brand or generic name" aria-label="Search products">
-    <button type="submit">Search</button>
-  </form>
-  <a class="btn btn-primary" href="{% url 'product_add' %}">Add product</a>
-</div>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Name</th><th>Generic</th><th>Strength</th><th>Form</th><th>Pack</th><th>Available</th><th>Expired stock</th><th>Reorder</th><th>Controlled</th><th>Active</th><th></th></tr></thead>
-  <tbody>
-  {% for p in products %}
-    <tr>
-      <td>{{ p.name }}</td><td>{{ p.generic_name }}</td><td>{{ p.strength }}</td>
-      <td>{{ p.dosage_form }}</td><td>{{ p.pack_size }}</td>
-      <td>{{ p.available }} {% if p.available == 0 %}{% include "inventory/_status_badge.html" with status="out" %}{% endif %}</td>
-      <td>{{ p.expired_qty }} {% if p.expired_qty %}{% include "inventory/_status_badge.html" with status="expired" %}{% endif %}</td>
-      <td>{{ p.reorder_level }}</td>
-      <td>{{ p.is_controlled|yesno:"Yes,No" }}</td><td>{{ p.is_active|yesno:"Yes,No" }}</td>
-      <td><a href="{% url 'product_edit' p.pk %}">Edit</a></td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="11">No products found.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
+{% url "product_add" as add %}
+{% include "inventory/_page_header.html" with heading="Products" action=add action_label="Add product" %}
+{% paginate products as page %}
+{% include "inventory/_search.html" %}
+<div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Generic</th><th>Strength</th><th>Form</th><th>Pack</th><th class="num">Available</th><th class="num">Expired stock</th><th class="num">Reorder</th><th>Controlled</th><th>Active</th><th></th></tr></thead>
+<tbody>
+{% for r in page %}
+<tr><td>{{ r.name }}</td><td>{{ r.generic_name }}</td><td>{{ r.strength }}</td><td>{{ r.dosage_form }}</td><td>{{ r.pack_size }}</td><td class="num">{{ r.available|intcomma }} {% if r.available == 0 %}{% include "inventory/_status_badge.html" with status="out" %}{% endif %}</td><td class="num">{{ r.expired_qty|intcomma }} {% if r.expired_qty %}{% include "inventory/_status_badge.html" with status="expired" %}{% endif %}</td><td class="num">{{ r.reorder_level|intcomma }}</td><td>{{ r.is_controlled|yesno:"Yes,No" }}</td><td>{{ r.is_active|yesno:"Yes,No" }}</td><td><a href="{% url 'product_edit' r.pk %}">Edit</a></td></tr>
+{% empty %}
+{% include "inventory/_empty.html" with cols=11 text="No products found. Try another search or add a product." %}
+{% endfor %}
+</tbody></table></div>
+{% include "inventory/_pagination.html" %}
 {% endblock %}
