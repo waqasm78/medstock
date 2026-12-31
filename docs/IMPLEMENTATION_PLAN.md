@@ -931,3 +931,73 @@ Every time, include: (1) `AI_RULES.md`, (2) the ticket file, (3) only the files 
 2. Should the 90-day near-expiry window become configurable later?
 3. Is a supplier history per product needed after v1?
 4. May Staff type purchase price on the Receive form, or must the Owner enter it?
+
+
+---
+
+# Phase 2
+
+Requirements are in `docs/PRD.md` section 10. Tickets are in `docs/tickets/`. The stages above are Phase 1 and are complete. Ticket numbers here are the files in `docs/tickets/`, not the older numbers used in the stages above. Ticket 23 adds Wi-Fi and remote access; online hosting and sync stay deferred as in Stage 16.
+
+### Layout
+```
+src/config/      settings and URLs
+src/inventory/   products, batches, stock movements
+src/sales/       [from ticket 10] customers, invoices, returns, accounts
+src/purchasing/  [from ticket 10] purchase bills, supplier accounts
+src/reports/     [from ticket 10] read-only reports
+src/expenses/    [from ticket 21] expenses
+src/templates/  src/static/
+tests/  docs/  scripts/  ai/  data/
+```
+`.env.local` and `db.sqlite3` stay in the project root. Run all commands from there. Each app keeps pure rules in its own `logic.py`. Keep files under about 200 lines.
+
+### Order of work
+| # | Ticket | Result | Depends on |
+|---|---|---|---|
+| 01–09 | Phase 1 | Done: stock, FEFO, alerts, roles, CSV | |
+| 10 | Foundation | Safe multi-user SQLite, safe backup, new apps | 09 |
+| 11 | Modern UI | New layout and shared components | 10 |
+| 12 | Pricing and cost | Trade price, schemes, true batch cost | 11 |
+| 13 | Customers and accounts | Customers, areas, salesmen, balances | 11 |
+| 14 | Draft invoices | Multi-item invoice entry | 12, 13 |
+| 15 | Post invoices | FEFO, stock out, numbering, account entries | 14 |
+| 16 | A4 print | Printed invoice and PDF | 15 |
+| 17 | Payments and credit | Receipts, statements, limits, ageing | 15 |
+| 18 | Cancel and returns | Corrections without deleting | 15, 17 |
+| 19 | Purchases | Supplier bills, payables | 12 |
+| 20 | Core reports | Stock value, sales, profit, dashboard | 18, 19 |
+| 21 | Profit and loss | Expenses, monthly and yearly P&L | 20 |
+| 22 | More reports | Analysis, expiry, reorder, recall | 20 |
+| 23 | Shop setup | Wi-Fi, auto-start, daily backup, remote | 20 |
+| 24 | Go-live | Full checks, fresh database, real data | all |
+
+After ticket 17 you already have a usable sales system. Show it to the owner then, before building more.
+
+### The loop for every ticket
+```
+git switch main
+git switch -c ticket-NN-name
+# new chat: paste AI_RULES.md, the PRD sections named in the ticket, the ticket,
+# and only the files listed under "Show the AI"
+python src\manage.py makemigrations
+python src\manage.py migrate
+pytest -v
+findstr /s "django" src\*logic.py        # must print nothing
+python src\manage.py runserver           # do the manual check
+# mark the ticket Done in docs\tickets\README.md
+git status
+git add src tests scripts docs requirements.txt AI_RULES.md
+git commit -m "..."
+git switch main
+git merge ticket-NN-name
+git push
+```
+Run `python scripts\backup.py` (from ticket 10) before any `migrate`.
+
+### Rules that keep it safe
+1. Write the pure logic and its tests first.
+2. Every operation that touches stock or money runs in one `transaction.atomic()`.
+3. Never delete or weaken an old test to make it pass. Change one only where the ticket says so.
+4. Every new page needs a login test, and a 403 test if Owner only.
+5. Staff pages must never contain cost or profit figures.

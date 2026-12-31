@@ -252,3 +252,153 @@ The **Dashboard** shows four counts: total products, low-stock products, near-ex
 1. Which records does your drug licence or regulator require for controlled drugs (e.g. a separate register)?
 2. Should the 90-day near-expiry window be configurable later?
 3. Should a product with several suppliers over time show a supplier history? (v1 stores supplier per batch only.)
+
+
+---
+
+## 10. Phase 2 (tickets 10–24)
+
+Sections 1–9 above describe Phase 1. Where they differ from section 10, section 10 wins for Phase 2.
+
+### 10.1 Goal and decisions
+
+Run a distributor or wholesaler end to end: buy, stock, sell, collect, pay and report. Full packs only. One trade price per product with editable discount and bonus. Cash and credit customers. Salesman and area on invoices, no mobile order app. A4 printing. FBR fields are stored but nothing is sent. The Phase 1 Issue screen is replaced by invoices, so every sale is recorded with its price.
+
+### 10.2 Permissions
+
+| Capability | Owner | Staff |
+|---|---|---|
+| Create, post and print invoices | Yes | Yes |
+| Change trade price on a line | Yes | No |
+| Discount | Any | Up to the limit in Settings |
+| Bonus packs | Any | Up to the product's scheme |
+| Sell over credit limit or to an expired drug licence | Yes, with reason | No |
+| Record customer payments | Yes | Yes |
+| Cancel invoices, accept returns, refund | Yes | No |
+| Add and edit customers | Yes | Yes (not credit limit, discount, opening balance) |
+| Enter purchase bills | Yes | Yes (cannot open after posting) |
+| Supplier accounts, expenses, reports, settings | Yes | No |
+
+### 10.3 Data model
+
+**Changes to existing tables.** Product adds trade_price, tax_rate % (default 0), scheme_buy, scheme_free, hs_code. StockMovement adds unit_cost (4 decimals) and the types SALES_RETURN (+) and SALE_CANCEL (+), Owner only.
+
+#### Sales
+- **ShopSettings** (one row): business name, address, phone, NTN, STRN, drug licence number, invoice footer, staff maximum discount %, round to whole rupee, short-expiry warning days (90).
+- **Area**, **Salesman**.
+- **Customer**: name, address, phone, area, salesman, drug licence number and expiry, NTN, STRN, CNIC, credit limit, default discount %, active. Includes a built-in "Cash Sale" customer.
+- **Invoice**: number, date, customer, salesman, area, cash or credit, draft/posted/cancelled, totals, round off, user, posted time, override and cancel reasons, fbr_number, fbr_status.
+- **InvoiceLine**: product, quantity, bonus, price, discount %, tax rate, amounts.
+- **LineAllocation**: line, batch, paid packs, bonus packs, unit cost, movement.
+- **SalesReturn**, **ReturnLine**: invoice, allocation, packs, reason, credit.
+- **CustomerEntry** (never edited): OPENING, INVOICE, PAYMENT, RETURN, CANCEL, REFUND, ADJUSTMENT. Signed amount; positive means the customer owes more.
+
+#### Purchases and expenses
+- **PurchaseBill**, **PurchaseLine**: supplier, bill number and date; product, batch, expiry, paid and bonus packs, cost per pack, discount %, MRP.
+- **SupplierEntry** (never edited): OPENING, BILL, PAYMENT, RETURN, ADJUSTMENT. Positive means we owe more.
+- **ExpenseCategory**, **Expense** (never edited; corrected by reversal).
+- **PriceChange**: product, old, new, user, time.
+
+### 10.4 Cost
+
+A receipt stores what was paid per pack (with bonus: net amount ÷ all packs). Other movements use the batch's weighted average cost. Returns and cancellations come back at the cost they left at. Batch value = sum of quantity × unit_cost, or 0 with no stock.
+
+### 10.5 Invoice amounts
+
+`gross = quantity × price`, `discount = gross × discount%`, `net = gross − discount`, `tax = net × tax%`, `total = net + tax`. Money rounds to 2 places, half up. Bonus packs are free. With rounding on, the total goes to the nearest rupee and the difference shows as "Round off".
+Example: 10 × 85.00 less 5% = 807.50; 3 × 112.50 = 337.50; total 1,145.00.
+Confirm the tax basis and rates with a consultant; some medicines are taxed on retail price.
+
+### 10.6 Bonus schemes
+
+Suggested bonus = floor(quantity ÷ scheme_buy) × scheme_free.
+
+### 10.7 Posting an invoice
+
+All or nothing: check stock for paid and bonus packs, pick batches by FEFO, create movements, number it (`INV-2027-000001`, never reused), create account entries. A cash invoice also records its payment. Drafts do not reserve stock. Posted invoices are never edited.
+
+### 10.8 Cancel and return
+
+Owner only, reason required. Cancel only without returns: same batches restored, account reversed, cash refunded. A return cannot exceed packs sold less already returned; credit is the returned paid packs' share of the line.
+
+### 10.9 Credit and ageing
+
+Block a credit sale when balance + total > credit limit (0 means no credit). Payments clear the oldest invoices first. Ageing buckets: 0–30, 31–60, 61–90, over 90 days.
+
+### 10.10 New error messages (in addition to 3.8)
+
+| Situation | Message |
+|---|---|
+| No customer | `Customer is required` |
+| Empty invoice | `Add at least one item` |
+| No price | `Trade price is missing for this product` |
+| Discount over limit | `Discount is above your limit` |
+| Bonus over scheme | `Bonus is above the scheme` |
+| Over credit limit | `Credit limit exceeded` |
+| Licence expired | `Drug licence has expired` |
+| Cash Sale on credit | `Cash Sale cannot buy on credit` |
+| Return too large | `Return is more than the quantity sold` |
+| Amount 0 or less | `Amount must be more than zero` |
+| Cancel after return | `This invoice has returns and cannot be cancelled` |
+
+### 10.11 Reports
+
+Periods: today, yesterday, this week (from Monday), last week, last 7 days, this month, last month, custom.
+
+| Report | Shows |
+|---|---|
+| Stock value | At cost, trade price and MRP; today or a past date; expired apart |
+| Sales summary | Gross, discounts, returns, net, tax, cost, gross profit; cash and credit |
+| Sales by product, customer, salesman, area | Packs, bonus, net, profit |
+| Daily cash | Received, paid and expenses by method |
+| Receivables and payables | Balances; ageing for customers |
+| Expiry | Expiring in 30/60/90/180 days; write-off loss |
+| Slow and dead stock | No sale in 60/90/180 days |
+| Reorder | Suggested quantity from last 30 days' sales |
+| Batch recall | Every customer who received a batch |
+
+Net sales = invoices dated in the period minus returns dated in the period, without tax. Cancelled invoices do not count. All export to CSV.
+
+### 10.12 Profit and loss
+
+Monthly, calendar year, July–June year or custom.
+```
+Sales - discounts - returns = Net sales
+- Cost of goods sold = Gross profit
++ Other income  +/- round off  +/- stock adjustments  +/- supplier return difference
+- write-offs - bad debts - expenses by category = Net profit
+```
+Purchases become cost only when sold. Tax, opening balances and owners' drawings are left out. This is not audited accounts or a tax return.
+
+### 10.13 Non-functional
+
+- 5 users at once without lost or doubled stock; a 30-line invoice posts in under 3 seconds.
+- Starts with Windows, daily backup with a tested restore.
+- Remote access through a free private network that allows business use.
+- No JavaScript framework or internet assets.
+
+### 10.14 User interface
+
+Grouped sidebar, top bar, cards and badges; shared components on every screen; dashboard with quick actions; lists with search and pages; thousands separators; light theme.
+
+### 10.15 Acceptance criteria
+
+- [ ] Each invoice posts completely or not at all, and cannot post twice.
+- [ ] Cancel and return restore the right batches and balances.
+- [ ] Balances equal the sum of their entries.
+- [ ] Report totals match the underlying documents; old reports do not change when prices do.
+- [ ] A backup restores successfully.
+
+### 10.16 Out of scope (replaces section 8 for Phase 2)
+
+FBR transmission, full accounting (general ledger, balance sheet, depreciation, payroll), mobile order app, loose strips or tablets, barcode scanning, multiple warehouses, SMS/WhatsApp, online hosting and sync, patient data, automated AI APIs, medical advice.
+
+**FBR warning:** if the business has an STRN, FBR e-invoicing is mandatory. MedStock sends nothing to FBR. Settle this with a tax consultant before using its invoices as sales tax invoices.
+
+### 10.17 Open questions
+
+1. Sales tax registered? Which products are taxed, and on what basis?
+2. Must advance income tax be charged to some customers? (Not built.)
+3. What must a controlled-drug register contain?
+4. May Staff sell batches close to expiry? (Now: warning only.)
+5. Block or only warn for an expired drug licence? (Now: Staff blocked.)
