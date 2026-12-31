@@ -3,19 +3,35 @@ from datetime import timedelta
 
 import pytest
 from django.core.management import call_command
-from django.urls import reverse
+from django.urls import URLResolver, get_resolver, reverse
 from django.utils import timezone
 
 from inventory.models import Batch, Product, StockMovement
-from inventory.urls import urlpatterns
 
 pytestmark = pytest.mark.django_db
+
+PUBLIC_URLS = {"login", "logout"}
+
+
+def app_url_names(patterns, namespace=""):
+    """Every app URL name under the root urlconf (Django admin has its own checks)."""
+    for p in patterns:
+        if isinstance(p, URLResolver):
+            if p.namespace == "admin":
+                continue
+            inner = f"{namespace}{p.namespace}:" if p.namespace else namespace
+            yield from app_url_names(p.url_patterns, inner)
+        else:
+            assert p.name, f"Give this URL a name: {p.pattern}"
+            if p.name not in PUBLIC_URLS:
+                yield namespace + p.name
+
 
 OWNER_URLS = {
     "adjust", "write_off", "return_to_supplier", "csv_tools", "csv_import",
     "export_products", "export_batches", "export_movements",
 }
-ALL_URLS = sorted(p.name for p in urlpatterns)
+ALL_URLS = sorted(app_url_names(get_resolver().url_patterns))
 STAFF_URLS = [name for name in ALL_URLS if name not in OWNER_URLS]
 PRICE = "987.65"
 

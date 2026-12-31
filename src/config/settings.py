@@ -1,4 +1,4 @@
-"""MedStock settings (Phase 1: local-first, SQLite only)."""
+"""MedStock settings (local-first, SQLite only)."""
 import os
 import sys
 from pathlib import Path
@@ -38,6 +38,9 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "inventory",
+    "sales",
+    "purchasing",
+    "reports",
 ]
 
 MIDDLEWARE = [
@@ -70,11 +73,18 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Phase 1: SQLite file only. No PostgreSQL settings yet.
+# SQLite file only. No PostgreSQL settings.
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": PROJECT_ROOT / "db.sqlite3",
+        "OPTIONS": {
+            # Take the write lock when a transaction starts, so two users queue
+            # instead of failing halfway.
+            "transaction_mode": "IMMEDIATE",
+            "timeout": 20,  # seconds to wait for the lock
+            "init_command": "PRAGMA journal_mode=WAL;",  # readers do not block the writer
+        },
     }
 }
 

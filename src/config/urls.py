@@ -8,4 +8,7 @@ urlpatterns = [
     # Django 5 logout requires POST; base.html uses a form button.
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("", include("inventory.urls")),
+    path("sales/", include("sales.urls")),
+    path("purchasing/", include("purchasing.urls")),
+    path("reports/", include("reports.urls")),
 ]
